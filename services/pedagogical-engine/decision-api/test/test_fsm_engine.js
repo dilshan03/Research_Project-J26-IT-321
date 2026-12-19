@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { FSMDecisionEngine, FSM_STATES, FSM_RULES } from '../src/engine/fsmDecisionEngine.js';
+import { FSMDecisionEngine, FSM_STATES, FSM_STATE_DEFINITIONS, FSM_RULES } from '../src/engine/fsmDecisionEngine.js';
 
 console.log('Running FSMDecisionEngine Comprehensive Unit Tests...\n');
 
@@ -215,4 +215,20 @@ const fsm = new FSMDecisionEngine();
   console.log('✅ Test 14 Passed: Step 5 EMG selected CHALLENGE_MASTERY & Step 6 generated Teacher Explainable Logs.');
 }
 
-console.log('\nAll 14 FSM Decision Engine Tests Passed! 🎯');
+// Test 15: Formal FSM Rule Catalogue Metadata Completeness (Panel Requirement)
+{
+  assert.strictEqual(FSM_RULES.length, 12, 'FSM must contain all 12 hierarchical rules');
+  assert.strictEqual(FSM_STATE_DEFINITIONS.length, 8, 'FSM must document all 8 discrete states');
+
+  FSM_RULES.forEach((rule, idx) => {
+    assert.strictEqual(rule.priority, idx + 1, `Rule ${rule.id} must have priority ${idx + 1}`);
+    assert.ok(rule.category && rule.category.length > 0, `Rule ${rule.id} missing category`);
+    assert.ok(rule.formalCondition && rule.formalCondition.length > 0, `Rule ${rule.id} missing formalCondition`);
+    assert.ok(rule.hintPolicy && rule.hintPolicy.length > 0, `Rule ${rule.id} missing hintPolicy`);
+    assert.ok(rule.cooldownPolicy && rule.cooldownPolicy.length > 0, `Rule ${rule.id} missing cooldownPolicy`);
+  });
+
+  console.log('✅ Test 15 Passed: All 12 FSM Rules & 8 States verified with complete formal catalogue metadata.');
+}
+
+console.log('\nAll 15 FSM Decision Engine Tests Passed! 🎯');

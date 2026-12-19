@@ -9,7 +9,7 @@ import {
 } from '../models/interactionModel.js';
 import { buildLearnerState } from '../engine/learnerStateBuilder.js';
 import { defaultBKT } from '../engine/bktEngine.js';
-import { defaultFSM, FSM_RULES, FSM_STATES } from '../engine/fsmDecisionEngine.js';
+import { defaultFSM, FSM_RULES, FSM_STATES, FSM_STATE_DEFINITIONS } from '../engine/fsmDecisionEngine.js';
 
 // Local file-system telemetry persistence fallback paths
 const LOCAL_STORAGE_PATH = fileURLToPath(new URL('../../data/pedagogical_interactions.json', import.meta.url));
@@ -481,18 +481,26 @@ export function evaluateFSMDecision(req, res) {
 export function getFSMRules(req, res) {
   try {
     const rulesList = FSM_RULES.map((r) => ({
+      priority: r.priority,
       id: r.id,
+      alias: r.alias,
+      category: r.category,
       name: r.name,
       description: r.description,
+      formalCondition: r.formalCondition,
       targetState: r.targetState,
       action: r.action,
       animation: r.animation,
+      targetHintLevel: typeof r.targetHintLevel === 'function' ? 'DYNAMIC (1..4)' : r.targetHintLevel,
+      hintPolicy: r.hintPolicy,
+      cooldownPolicy: r.cooldownPolicy,
       messageSinhala: r.messageSinhala
     }));
 
     return res.json({
       success: true,
       states: Object.values(FSM_STATES),
+      stateDefinitions: FSM_STATE_DEFINITIONS,
       rulesCount: rulesList.length,
       rules: rulesList
     });

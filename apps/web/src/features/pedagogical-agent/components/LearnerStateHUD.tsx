@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { LearnerState, CognitiveState, BKTComparisonState, FSMDecision, FSMState } from '../types/telemetry.types';
+import { FORMAL_FSM_RULES } from '../engine/fsmRuleCatalogue';
 
 export interface LearnerStateHUDProps {
   learnerState: LearnerState | null;
@@ -358,18 +359,42 @@ export const LearnerStateHUD: React.FC<LearnerStateHUDProps> = ({
             border: '1px solid rgba(255, 255, 255, 0.06)'
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
             <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#F1F5F9' }}>
-              ⚡ Fired: {fsmDecision.rule.name}
+              ⚡ {fsmDecision.rule.priority ? `P${fsmDecision.rule.priority} · ` : ''}
+              {fsmDecision.rule.name}
             </span>
-            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#38BDF8', background: 'rgba(56, 189, 248, 0.15)', padding: '1px 6px', borderRadius: '4px' }}>
+            <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#38BDF8', background: 'rgba(56, 189, 248, 0.15)', padding: '1px 6px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
               {fsmDecision.rule.id}
             </span>
           </div>
 
-          <div style={{ fontSize: '0.73rem', color: '#94A3B8', marginTop: '2px' }}>
+          {fsmDecision.rule.category && (
+            <div style={{ fontSize: '0.67rem', color: '#C084FC', fontWeight: 700, marginTop: '2px' }}>
+              Category: {fsmDecision.rule.category}
+            </div>
+          )}
+
+          <div style={{ fontSize: '0.72rem', color: '#94A3B8', marginTop: '2px' }}>
             {fsmDecision.rule.description}
           </div>
+
+          {fsmDecision.rule.formalCondition && (
+            <div
+              style={{
+                marginTop: '4px',
+                padding: '3px 6px',
+                borderRadius: '5px',
+                background: 'rgba(15, 23, 42, 0.65)',
+                border: '1px solid rgba(148, 163, 184, 0.16)',
+                fontSize: '0.66rem',
+                fontFamily: 'monospace',
+                color: '#38BDF8'
+              }}
+            >
+              φ: {fsmDecision.rule.formalCondition}
+            </div>
+          )}
 
           <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#E2E8F0', marginTop: '6px', fontStyle: 'italic' }}>
             💬 "{fsmDecision.decision.messageSinhala}"
@@ -477,214 +502,94 @@ export const LearnerStateHUD: React.FC<LearnerStateHUDProps> = ({
               fontWeight: 700
             }}
           >
-            <span>📋 FSM State Machine Rules & Triggers</span>
+            <span>📋 Formal 12-Rule FSM Priority Catalogue (P1–P12)</span>
             <span>{showFSMDetails ? '▲ Hide' : '▼ View'}</span>
           </div>
 
           {showFSMDetails && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
-              {/* Interactive Rule Buttons */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px' }}>
-                <button
-                  onClick={() =>
-                    onTriggerFSMRule &&
-                    onTriggerFSMRule({
-                      cameraPermissionGranted: true,
-                      cameraAttentionScore: 0.30,
-                      inattentionIndex: 0.65,
-                      isAttentionSlip: true,
-                      bktKnowledge: 0.72
-                    })
-                  }
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background:
-                      fsmDecision.rule.id === 'RULE_DISTRACTED_RE_ENGAGE'
-                        ? 'rgba(56, 189, 248, 0.3)'
-                        : 'rgba(255, 255, 255, 0.05)',
-                    border:
-                      fsmDecision.rule.id === 'RULE_DISTRACTED_RE_ENGAGE'
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+                marginTop: '8px',
+                maxHeight: '340px',
+                overflowY: 'auto',
+                paddingRight: '2px'
+              }}
+            >
+              {FORMAL_FSM_RULES.map((ruleItem) => {
+                const isActive = fsmDecision.rule.id === ruleItem.id;
+                return (
+                  <div
+                    key={ruleItem.id}
+                    style={{
+                      padding: '7px 9px',
+                      borderRadius: '8px',
+                      background: isActive ? 'rgba(56, 189, 248, 0.18)' : 'rgba(15, 23, 42, 0.6)',
+                      border: isActive
                         ? '1px solid #38BDF8'
-                        : '1px solid rgba(255, 255, 255, 0.1)',
-                    color: fsmDecision.rule.id === 'RULE_DISTRACTED_RE_ENGAGE' ? '#38BDF8' : '#CBD5E1',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  🎯 Step 5: Distracted Re-Engage
-                </button>
+                        : '1px solid rgba(255, 255, 255, 0.08)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '3px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <span
+                          style={{
+                            fontSize: '0.64rem',
+                            fontWeight: 800,
+                            padding: '1px 5px',
+                            borderRadius: '4px',
+                            background: isActive ? '#38BDF8' : 'rgba(168, 85, 247, 0.22)',
+                            color: isActive ? '#0F172A' : '#E9D5FF'
+                          }}
+                        >
+                          P{ruleItem.priority}
+                        </span>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 800, color: isActive ? '#38BDF8' : '#F1F5F9' }}>
+                          {ruleItem.name}
+                        </span>
+                      </div>
 
-                <button
-                  onClick={() =>
-                    onTriggerFSMRule &&
-                    onTriggerFSMRule({
-                      retentionScore: 0.52,
-                      revisionRecommended: true,
-                      elapsedDays: 5,
-                      memoryStability: 2.5,
-                      bktKnowledge: 0.78
-                    })
-                  }
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background:
-                      fsmDecision.rule.id === 'RULE_REVISION_DUE'
-                        ? 'rgba(245, 158, 11, 0.3)'
-                        : 'rgba(255, 255, 255, 0.05)',
-                    border:
-                      fsmDecision.rule.id === 'RULE_REVISION_DUE'
-                        ? '1px solid #FBBF24'
-                        : '1px solid rgba(255, 255, 255, 0.1)',
-                    color: fsmDecision.rule.id === 'RULE_REVISION_DUE' ? '#FBBF24' : '#CBD5E1',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  🔔 Step 5: Revision Due (R&lt;70%)
-                </button>
+                      {onTriggerFSMRule && (
+                        <button
+                          type="button"
+                          onClick={() => onTriggerFSMRule(ruleItem.sampleTriggerContext)}
+                          style={{
+                            padding: '2px 7px',
+                            borderRadius: '5px',
+                            fontSize: '0.64rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            background: isActive ? '#10B981' : 'rgba(56, 189, 248, 0.16)',
+                            color: isActive ? '#052E16' : '#38BDF8',
+                            border: isActive ? '1px solid #34D399' : '1px solid rgba(56, 189, 248, 0.35)',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {isActive ? '● Active' : '▶ Test'}
+                        </button>
+                      )}
+                    </div>
 
-                <button
-                  onClick={() => onTriggerFSMRule && onTriggerFSMRule({ consecutiveErrors: 2, highestHintLevel: 0 })}
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background: fsmDecision.rule.id === 'RULE_1' ? 'rgba(168, 85, 247, 0.3)' : 'rgba(255, 255, 255, 0.05)',
-                    border: fsmDecision.rule.id === 'RULE_1' ? '1px solid #C084FC' : '1px solid rgba(255, 255, 255, 0.1)',
-                    color: fsmDecision.rule.id === 'RULE_1' ? '#C084FC' : '#CBD5E1',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  💡 Rule 1: 2x Errors (Hint 1)
-                </button>
+                    <div style={{ fontSize: '0.64rem', color: '#94A3B8', display: 'flex', justifyContent: 'space-between', gap: '4px' }}>
+                      <span>{ruleItem.id} · {ruleItem.category}</span>
+                      <b style={{ color: '#C084FC' }}>→ {ruleItem.targetState}</b>
+                    </div>
 
-                <button
-                  onClick={() => onTriggerFSMRule && onTriggerFSMRule({ currentIdleTimeMs: 16000 })}
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background: fsmDecision.rule.id === 'RULE_2' ? 'rgba(245, 158, 11, 0.3)' : 'rgba(255, 255, 255, 0.05)',
-                    border: fsmDecision.rule.id === 'RULE_2' ? '1px solid #FBBF24' : '1px solid rgba(255, 255, 255, 0.1)',
-                    color: fsmDecision.rule.id === 'RULE_2' ? '#FBBF24' : '#CBD5E1',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  👋 Rule 2: Idle &gt; 15s (Redirect)
-                </button>
+                    <div style={{ fontSize: '0.63rem', fontFamily: 'monospace', color: '#7DD3FC' }}>
+                      φ: {ruleItem.formalCondition}
+                    </div>
 
-                <button
-                  onClick={() => onTriggerFSMRule && onTriggerFSMRule({ bktKnowledge: 0.92, consecutiveCorrect: 3 })}
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background: fsmDecision.rule.id === 'RULE_4' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255, 255, 255, 0.05)',
-                    border: fsmDecision.rule.id === 'RULE_4' ? '1px solid #34D399' : '1px solid rgba(255, 255, 255, 0.1)',
-                    color: fsmDecision.rule.id === 'RULE_4' ? '#34D399' : '#CBD5E1',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  🏆 Rule 4: Mastery 90% (Celebrate)
-                </button>
-
-                <button
-                  onClick={() => onTriggerFSMRule && onTriggerFSMRule({ isImpulsive: true })}
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background: fsmDecision.rule.id === 'RULE_5' ? 'rgba(249, 115, 22, 0.3)' : 'rgba(255, 255, 255, 0.05)',
-                    border: fsmDecision.rule.id === 'RULE_5' ? '1px solid #FB923C' : '1px solid rgba(255, 255, 255, 0.1)',
-                    color: fsmDecision.rule.id === 'RULE_5' ? '#FB923C' : '#CBD5E1',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  🛑 Rule 5: Impulsive &lt; 1.5s (Brake)
-                </button>
-
-                <button
-                  onClick={() => onTriggerFSMRule && onTriggerFSMRule({ isFrustrated: true, consecutiveErrors: 3, frustrationIndex: 0.8 })}
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background: fsmDecision.rule.id === 'RULE_FRUSTRATION' ? 'rgba(239, 68, 68, 0.3)' : 'rgba(255, 255, 255, 0.05)',
-                    border: fsmDecision.rule.id === 'RULE_FRUSTRATION' ? '1px solid #F87171' : '1px solid rgba(255, 255, 255, 0.1)',
-                    color: fsmDecision.rule.id === 'RULE_FRUSTRATION' ? '#F87171' : '#CBD5E1',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  ❤️‍🩹 Rule: Frustration (Calm)
-                </button>
-
-                <button
-                  onClick={() => onTriggerFSMRule && onTriggerFSMRule({ lastAnswerIsCorrect: true, highestHintLevel: 0 })}
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background: fsmDecision.rule.id === 'RULE_AUTONOMY_PRAISE' ? 'rgba(56, 189, 248, 0.3)' : 'rgba(255, 255, 255, 0.05)',
-                    border: fsmDecision.rule.id === 'RULE_AUTONOMY_PRAISE' ? '1px solid #38BDF8' : '1px solid rgba(255, 255, 255, 0.1)',
-                    color: fsmDecision.rule.id === 'RULE_AUTONOMY_PRAISE' ? '#38BDF8' : '#CBD5E1',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  🌟 Rule: Autonomous Success (Praise)
-                </button>
-
-                <button
-                  onClick={() => onTriggerFSMRule && onTriggerFSMRule({ consecutiveErrors: 1, highestHintLevel: 0, bktKnowledge: 0.78, lastAnswerIsCorrect: false })}
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background: fsmDecision.rule.id === 'RULE_KNOWLEDGE_SLIP' ? 'rgba(129, 140, 248, 0.3)' : 'rgba(255, 255, 255, 0.05)',
-                    border: fsmDecision.rule.id === 'RULE_KNOWLEDGE_SLIP' ? '1px solid #818CF8' : '1px solid rgba(255, 255, 255, 0.1)',
-                    color: fsmDecision.rule.id === 'RULE_KNOWLEDGE_SLIP' ? '#818CF8' : '#CBD5E1',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  🔍 Rule: High P(L) Slip (Verify)
-                </button>
-
-                <button
-                  onClick={() => onTriggerFSMRule && onTriggerFSMRule({ consecutiveErrors: 2, highestHintLevel: 1 })}
-                  style={{
-                    padding: '6px 8px',
-                    borderRadius: '8px',
-                    background: fsmDecision.rule.id === 'RULE_6' ? 'rgba(168, 85, 247, 0.3)' : 'rgba(255, 255, 255, 0.05)',
-                    border: fsmDecision.rule.id === 'RULE_6' ? '1px solid #C084FC' : '1px solid rgba(255, 255, 255, 0.1)',
-                    color: fsmDecision.rule.id === 'RULE_6' ? '#C084FC' : '#CBD5E1',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left'
-                  }}
-                >
-                  📈 Rule 6: Escalate (Hint 2)
-                </button>
-              </div>
+                    <div style={{ fontSize: '0.63rem', color: '#CBD5E1' }}>
+                      Anim: <b>{ruleItem.animation}</b> | Hint: {ruleItem.hintPolicy}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

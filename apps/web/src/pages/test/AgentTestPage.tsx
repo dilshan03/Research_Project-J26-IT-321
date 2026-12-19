@@ -7,6 +7,8 @@ import {
   useInteractionLogger,
   useLearnerState,
   useAgentStore,
+  FORMAL_FSM_RULES,
+  FORMAL_FSM_STATES,
 } from '../../features/pedagogical-agent';
 import type { InteractionEvent, HintLevel } from '../../features/pedagogical-agent';
 
@@ -193,6 +195,7 @@ export function AgentTestPage() {
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   const [showDevPanel, setShowDevPanel] = useState<boolean>(false);
   const [showLogsDrawer, setShowLogsDrawer] = useState<boolean>(true); // Default open for live inspection
+  const [showFSMCatalogueModal, setShowFSMCatalogueModal] = useState<boolean>(false);
 
   // Step 1 & Step 2 Visual State: Live Remaining Time & Privacy-Aware Optional Camera Fusion
   const [remainingTimeSec, setRemainingTimeSec] = useState<number>(QUESTION_TIME_LIMIT_SEC);
@@ -726,6 +729,28 @@ export function AgentTestPage() {
               {' | '}
               FSM: <b style={{ color: '#C084FC' }}>{fsmDecision.fsmState}</b>
             </span>
+          </button>
+
+          <button
+            onClick={() => setShowFSMCatalogueModal(true)}
+            style={{
+              padding: '6px 12px',
+              background: showFSMCatalogueModal
+                ? 'rgba(168, 85, 247, 0.35)'
+                : 'rgba(168, 85, 247, 0.16)',
+              color: '#E9D5FF',
+              borderRadius: '8px',
+              border: '1px solid rgba(192, 132, 252, 0.45)',
+              fontSize: '0.78rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+            }}
+          >
+            <span>📋</span>
+            <span>FSM Rule List (12)</span>
           </button>
 
           <button
@@ -1332,6 +1357,220 @@ export function AgentTestPage() {
           </aside>
         )}
       </div>
+
+      {/* Formal 12-Rule FSM Priority Catalogue & 8-State Specification Modal (Panel Defense View) */}
+      {showFSMCatalogueModal && (
+        <div
+          onClick={() => setShowFSMCatalogueModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(2, 6, 23, 0.82)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(1260px, 96vw)',
+              maxHeight: '90vh',
+              background: '#0F172A',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              borderRadius: '16px',
+              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.65)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              color: '#F8FAFC',
+            }}
+          >
+            {/* Modal Header */}
+            <div
+              style={{
+                padding: '16px 22px',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+                background: 'linear-gradient(90deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95))',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#F8FAFC', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>📋 Constrained Pedagogical FSM — Formal 12-Rule Priority Catalogue</span>
+                  <span
+                    style={{
+                      fontSize: '0.7rem',
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      background: 'rgba(56, 189, 248, 0.18)',
+                      color: '#38BDF8',
+                      border: '1px solid rgba(56, 189, 248, 0.4)',
+                    }}
+                  >
+                    Active: {fsmDecision.fsmState} ({fsmDecision.rule.id})
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.76rem', color: '#94A3B8', marginTop: '2px' }}>
+                  Evaluated strictly top-to-bottom (Priority 1 → Priority 12) with 12s passive anti-nagging cooldown guard. Click &quot;▶ Simulate&quot; to test any rule live on MathBot.
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowFSMCatalogueModal(false)}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: '8px',
+                  background: 'rgba(239, 68, 68, 0.18)',
+                  color: '#FCA5A5',
+                  border: '1px solid rgba(239, 68, 68, 0.4)',
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                ✕ Close
+              </button>
+            </div>
+
+            {/* Modal Scrollable Body */}
+            <div style={{ padding: '18px 22px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              {/* 8 Formal States Overview Grid */}
+              <div>
+                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#38BDF8', marginBottom: '8px' }}>
+                  1. Formal FSM Discrete State Space (8 Pedagogical States)
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                    gap: '8px',
+                  }}
+                >
+                  {FORMAL_FSM_STATES.map((st, idx) => {
+                    const isCurrentState = fsmDecision.fsmState === st.state;
+                    return (
+                      <div
+                        key={st.state}
+                        style={{
+                          padding: '9px 11px',
+                          borderRadius: '10px',
+                          background: isCurrentState
+                            ? 'rgba(16, 185, 129, 0.16)'
+                            : 'rgba(30, 41, 59, 0.65)',
+                          border: isCurrentState
+                            ? '1px solid #34D399'
+                            : '1px solid rgba(255, 255, 255, 0.08)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ fontSize: '0.72rem', fontWeight: 800, color: isCurrentState ? '#34D399' : '#E2E8F0' }}>
+                            S{idx + 1}: {st.state}
+                          </span>
+                          {isCurrentState && (
+                            <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#34D399' }}>● ACTIVE</span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '0.66rem', color: '#C084FC', fontWeight: 700, marginTop: '2px' }}>
+                          {st.adhdMeaning}
+                        </div>
+                        <div style={{ fontSize: '0.65rem', color: '#94A3B8', marginTop: '3px', lineHeight: 1.35 }}>
+                          {st.pedagogicalGoal}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 12 Priority Rules Table */}
+              <div>
+                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#C084FC', marginBottom: '8px' }}>
+                  2. Hierarchical FSM Transition Rules (Priority 1 → Priority 12)
+                </div>
+                <div style={{ overflowX: 'auto', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.73rem', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ background: 'rgba(30, 41, 59, 0.95)', color: '#94A3B8', borderBottom: '1px solid rgba(255, 255, 255, 0.12)' }}>
+                        <th style={{ padding: '9px 10px' }}>Pri</th>
+                        <th style={{ padding: '9px 10px' }}>Rule ID &amp; Category</th>
+                        <th style={{ padding: '9px 10px' }}>Formal Trigger Condition (φ)</th>
+                        <th style={{ padding: '9px 10px' }}>Target State</th>
+                        <th style={{ padding: '9px 10px' }}>Action &amp; 3D Anim</th>
+                        <th style={{ padding: '9px 10px' }}>Hint &amp; Cooldown Policy</th>
+                        <th style={{ padding: '9px 10px', textAlign: 'center' }}>Live Test</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {FORMAL_FSM_RULES.map((r) => {
+                        const isFired = fsmDecision.rule.id === r.id;
+                        return (
+                          <tr
+                            key={r.id}
+                            style={{
+                              background: isFired ? 'rgba(56, 189, 248, 0.14)' : 'transparent',
+                              borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+                            }}
+                          >
+                            <td style={{ padding: '9px 10px', fontWeight: 800, color: isFired ? '#38BDF8' : '#E9D5FF' }}>
+                              P{r.priority}
+                            </td>
+                            <td style={{ padding: '9px 10px' }}>
+                              <div style={{ fontWeight: 800, color: '#F8FAFC' }}>{r.name}</div>
+                              <div style={{ fontSize: '0.66rem', color: '#94A3B8' }}>
+                                <code>{r.id}</code> · {r.category}
+                              </div>
+                            </td>
+                            <td style={{ padding: '9px 10px', fontFamily: 'monospace', fontSize: '0.68rem', color: '#7DD3FC' }}>
+                              {r.formalCondition}
+                            </td>
+                            <td style={{ padding: '9px 10px', fontWeight: 700, color: '#C084FC', whiteSpace: 'nowrap' }}>
+                              {r.targetState}
+                            </td>
+                            <td style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}>
+                              <div style={{ fontWeight: 700, color: '#34D399' }}>{r.action}</div>
+                              <div style={{ fontSize: '0.66rem', color: '#94A3B8' }}>Anim: {r.animation}</div>
+                            </td>
+                            <td style={{ padding: '9px 10px', fontSize: '0.68rem', color: '#CBD5E1' }}>
+                              <div>{r.hintPolicy}</div>
+                              <div style={{ color: '#64748B', fontSize: '0.64rem' }}>{r.cooldownPolicy}</div>
+                            </td>
+                            <td style={{ padding: '9px 10px', textAlign: 'center' }}>
+                              <button
+                                type="button"
+                                onClick={() => triggerFSMContext(r.sampleTriggerContext)}
+                                style={{
+                                  padding: '4px 10px',
+                                  borderRadius: '6px',
+                                  fontSize: '0.68rem',
+                                  fontWeight: 800,
+                                  cursor: 'pointer',
+                                  background: isFired ? '#10B981' : 'rgba(56, 189, 248, 0.16)',
+                                  color: isFired ? '#052E16' : '#38BDF8',
+                                  border: isFired ? '1px solid #34D399' : '1px solid rgba(56, 189, 248, 0.4)',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {isFired ? '● Active' : '▶ Simulate'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

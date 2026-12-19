@@ -14,5 +14,6 @@ export { useLearnerState } from './hooks/useLearnerState';
 export { useAgentStore } from './store/useAgentStore';
 export { GAME_EVENT_MAP, mapGameEvent } from './mapping/gameEventMapping';
 export { ACTION_SPEECH_MAP } from './dialogue/actionSpeechMap';
+export { FORMAL_FSM_RULES, FORMAL_FSM_STATES, evaluateClientFallbackFSM } from './engine/fsmRuleCatalogue';
 export type * from './types/agent.types';
 export type * from './types/telemetry.types';

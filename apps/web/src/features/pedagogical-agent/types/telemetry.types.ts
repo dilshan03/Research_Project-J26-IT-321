@@ -193,14 +193,44 @@ export interface FSMDecisionLogEntry {
   fusionSource: string;
 }
 
+export interface FSMStateDefinition {
+  state: FSMState;
+  category: string;
+  adhdMeaning: string;
+  pedagogicalGoal: string;
+}
+
+export interface FSMRuleCatalogueEntry {
+  priority: number;
+  id: string;
+  alias: string;
+  category: string;
+  name: string;
+  description: string;
+  formalCondition: string;
+  targetState: FSMState;
+  action: string;
+  animation: AgentAnimation;
+  hintPolicy: string;
+  cooldownPolicy: string;
+  messageSinhala: string;
+  sampleTriggerContext: Record<string, any>;
+}
+
 export interface FSMDecision {
   fsmState: FSMState;
   previousState: FSMState;
   stateTransitionOccurred: boolean;
   rule: {
+    priority?: number;
     id: string;
+    alias?: string;
+    category?: string;
     name: string;
     description: string;
+    formalCondition?: string;
+    hintPolicy?: string;
+    cooldownPolicy?: string;
   };
   decision: {
     action: string;

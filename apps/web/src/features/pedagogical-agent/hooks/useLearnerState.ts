@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import type { InteractionEvent, LearnerState, BKTComparisonState, FSMDecision } from '../types/telemetry.types';
 import type { AgentActionName } from '../types/agent.types';
 import { useAgentStore } from '../store/useAgentStore';
+import { evaluateClientFallbackFSM } from '../engine/fsmRuleCatalogue';
 
 export interface UseLearnerStateProps {
   studentId?: string;
@@ -40,9 +41,15 @@ export function useLearnerState({
     previousState: 'OBSERVING',
     stateTransitionOccurred: false,
     rule: {
+      priority: 12,
       id: 'RULE_DEFAULT',
+      alias: 'RULE_DEFAULT',
+      category: 'Baseline / Monitoring',
       name: 'Baseline Passive Observation',
-      description: 'Default state when student is engaged normally within healthy parameters.'
+      description: 'Default state when student is engaged normally within healthy parameters.',
+      formalCondition: 'true (Fallback when P1–P11 are false)',
+      hintPolicy: 'None (Passive non-intrusive observation)',
+      cooldownPolicy: 'Passive (No active intervention emitted)'
     },
     decision: {
       action: 'IDLE_OBSERVE',
@@ -209,6 +216,24 @@ export function useLearnerState({
    */
   const triggerFSMContext = useCallback(
     async (context: Record<string, any>) => {
+      const applyAndAnimate = (decisionPayload: FSMDecision, shouldAnimate = true) => {
+        setFsmDecision(decisionPayload);
+        if (autoIntervene && decisionPayload.decision?.action !== 'IDLE_OBSERVE' && shouldAnimate) {
+          let targetAction: AgentActionName = 'thinking';
+          const anim = decisionPayload.decision.animation;
+          if (anim === 'wave') targetAction = 'wave';
+          else if (anim === 'thinking') targetAction = 'thinking';
+          else if (anim === 'clap') targetAction = 'clap';
+          else if (anim === 'correctCelebrate') targetAction = 'correctCelebrate';
+          else if (anim === 'encourage') targetAction = 'encourage';
+
+          playAction(targetAction, {
+            message: decisionPayload.decision.messageSinhala,
+            duration: 3.5
+          });
+        }
+      };
+
       try {
         const res = await fetch('/api/telemetry/fsm/evaluate', {
           method: 'POST',
@@ -219,32 +244,20 @@ export function useLearnerState({
         if (res.ok) {
           const data = await res.json();
           if (data.success) {
-            setFsmDecision(data);
-
-            if (autoIntervene && data.decision?.action !== 'IDLE_OBSERVE' && data.decision?.shouldTriggerAnimation !== false) {
-              let targetAction: AgentActionName = 'thinking';
-              const anim = data.decision.animation;
-              if (anim === 'wave') targetAction = 'wave';
-              else if (anim === 'thinking') targetAction = 'thinking';
-              else if (anim === 'clap') targetAction = 'clap';
-              else if (anim === 'correctCelebrate') targetAction = 'correctCelebrate';
-              else if (anim === 'encourage') targetAction = 'encourage';
-
-              playAction(targetAction, {
-                message: data.decision.messageSinhala,
-                duration: 3.5
-              });
-            }
-
+            applyAndAnimate(data, data.decision?.shouldTriggerAnimation !== false);
             return data;
           }
         }
       } catch (err) {
-        console.warn('[useLearnerState] FSM evaluation error:', (err as Error).message);
+        console.warn('[useLearnerState] FSM backend unavailable, using client-side formal rule catalogue:', (err as Error).message);
       }
-      return null;
+
+      // Seamless client-side fallback matching formal 12-rule catalogue
+      const fallbackResult = evaluateClientFallbackFSM(context, fsmDecision.fsmState);
+      applyAndAnimate(fallbackResult, true);
+      return fallbackResult;
     },
-    [autoIntervene, playAction]
+    [autoIntervene, playAction, fsmDecision.fsmState]
   );
 
   /**

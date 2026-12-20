@@ -161,7 +161,7 @@ export const FSM_RULES = [
     targetHintLevel: 1,
     hintPolicy: 'Hold at Level 1 (Cognitive brake before full scaffolding)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'හොඳට ප්‍රශ්නය කියවලා, පොඩ්ඩක් හිතලා උත්තරය තෝරමු.',
+    messageSinhala: 'පොඩ්ඩක් ඉන්න, හෙමින් බලමු!',
     condition: (ctx) => ctx.isImpulsive === true
   },
 
@@ -181,7 +181,7 @@ export const FSM_RULES = [
     targetHintLevel: (ctx) => Math.min(4, Math.max(1, ctx.highestHintLevel || 1)),
     hintPolicy: 'Maintain active visual support: clamp(highestHintLevel, 1, 4)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'කලබල වෙන්න එපා! අපි ගැඹුරු හුස්මක් අරන් පොඩ්ඩක් විවේකීව බලමු. ඔයාට මේක කරන්න පුළුවන්.',
+    messageSinhala: 'හෙමින් හුස්මක් ගමු. ඔයාට පුළුවන්!',
     condition: (ctx) => ctx.isFrustrated === true || (ctx.consecutiveErrors >= 3 && ctx.frustrationIndex >= 0.60)
   },
 
@@ -201,7 +201,7 @@ export const FSM_RULES = [
     targetHintLevel: 0,
     hintPolicy: 'Level 0 (Re-orient focus first; AD-BKT shields mastery)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'පොඩ්ඩක් තිරය දෙස බලමුද? ඔයාගේ ලකුණු ආරක්ෂිතයි! අපි අවධානයෙන් මේ පියවර කරමු.',
+    messageSinhala: 'මෙහෙ බලමු! ලකුණු අඩුවෙන්නේ නෑ!',
     condition: (ctx) =>
       (ctx.cameraPermissionGranted === true && typeof ctx.cameraAttentionScore === 'number' && ctx.cameraAttentionScore <= 0.45) ||
       (ctx.isAttentionSlip === true && ctx.inattentionIndex >= 0.55)
@@ -223,7 +223,7 @@ export const FSM_RULES = [
     targetHintLevel: 1,
     hintPolicy: 'Level 1 Warm-up Orienting Cue + EASY_SCAFFOLD difficulty',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'දවස් කිහිපයකට පසු අපි නැවත හමුවුණා! මුලින්ම පොඩි පුනරීක්ෂණ ප්‍රශ්නයකින් මතකය අලුත් කරගමු.',
+    messageSinhala: 'ආයෙත් හමුවුණා! ලේසි ගාණක් හදමු!',
     condition: (ctx) => ctx.revisionRecommended === true || (typeof ctx.retentionScore === 'number' && ctx.retentionScore < 0.70)
   },
 
@@ -242,7 +242,7 @@ export const FSM_RULES = [
     targetHintLevel: null,
     hintPolicy: 'None (Concept mastered; advance ZPD challenge)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'විශිෂ්ටයි! ඔයා මේ ගණිත සංකල්පය සම්පූර්ණයෙන්ම ප්‍රගුණ කර අවසන්!',
+    messageSinhala: 'ෂා! ඔයා සුපිරියි!',
     condition: (ctx) => ctx.bktKnowledge >= 0.85 && ctx.consecutiveCorrect >= 2
   },
 
@@ -262,7 +262,7 @@ export const FSM_RULES = [
     targetHintLevel: null,
     hintPolicy: 'None (Unassisted recall expands memory stability S_t)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'විශිෂ්ටයි! කිසිම උදව්වක් නැතුව ඔයා තනියම නිවැරදි උත්තරය සොයාගත්තා!',
+    messageSinhala: 'ෂා! තනියමම හරි!',
     condition: (ctx) => ctx.lastAnswerIsCorrect === true && (ctx.highestHintLevel == null || ctx.highestHintLevel <= 1)
   },
 
@@ -281,7 +281,7 @@ export const FSM_RULES = [
     targetHintLevel: null,
     hintPolicy: 'None (Graded BKT credit weighted by hint tier)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'නියමයි! හෝඩුවාවේ ආධාරයෙන් ඔයා නිවැරදි උත්තරය සොයාගත්තා. දිගටම කරමු!',
+    messageSinhala: 'හරි හොඳයි! දිගටම කරමු!',
     condition: (ctx) => ctx.lastAnswerIsCorrect === true && ctx.highestHintLevel >= 2
   },
 
@@ -301,7 +301,7 @@ export const FSM_RULES = [
     targetHintLevel: 0,
     hintPolicy: 'Level 0 (Withhold hint to preserve self-correction agency)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'ඔයා මේ ගණිත ක්‍රමය හොඳට දන්නවා! පොඩි අතපසුවීමක් උනේ, ආයෙත් ගණනය කර බලන්න.',
+    messageSinhala: 'ඔයා මේක දන්නවා! ආයෙත් බලමු!',
     condition: (ctx) => ctx.consecutiveErrors >= 1 && ctx.bktKnowledge >= 0.65 && (ctx.highestHintLevel === 0 || ctx.highestHintLevel == null) && ctx.lastAnswerIsCorrect === false
   },
 
@@ -320,7 +320,7 @@ export const FSM_RULES = [
     targetHintLevel: 1,
     hintPolicy: 'Offer Level 1 Focus Prompt',
     cooldownPolicy: 'Throttled (12s Cooldown Guard prevents nagging)',
-    messageSinhala: 'අපි ඊළඟ පියවර කරමුද? මම ඔයාට උදව් කරන්න ලෑස්තියි!',
+    messageSinhala: 'අපි ගාණ හදමුද?',
     condition: (ctx) => ctx.currentIdleTimeMs >= 15000 || ctx.inattentionIndex >= 0.65
   },
 
@@ -339,7 +339,7 @@ export const FSM_RULES = [
     targetHintLevel: 1,
     hintPolicy: 'Unlock Level 1 (Focus Prompt)',
     cooldownPolicy: 'Throttled (12s Cooldown Guard on repeated passive trigger)',
-    messageSinhala: 'කලබල වෙන්න එපා! අපි පළවෙනි හෝඩුවාවෙන් පටන් ගමු.',
+    messageSinhala: 'මෙන්න පොඩි උදව්වක්!',
     condition: (ctx) => ctx.consecutiveErrors >= 2 && ctx.highestHintLevel === 0
   },
 
@@ -358,7 +358,7 @@ export const FSM_RULES = [
     targetHintLevel: (ctx) => Math.min(4, (ctx.highestHintLevel || 0) + 1),
     hintPolicy: 'Escalate Tier: min(4, highestHintLevel + 1) (Dots -> Steps -> Guided)',
     cooldownPolicy: 'Throttled (12s Cooldown Guard on repeated passive trigger)',
-    messageSinhala: 'තව හෝඩුවාවක් බලමුද? මම ඊළඟ පියවර පැහැදිලි කරන්නම්.',
+    messageSinhala: 'ඊළඟ උදව්ව බලමු!',
     condition: (ctx) => ctx.consecutiveErrors >= 2 && ctx.highestHintLevel > 0 && ctx.highestHintLevel < 4
   },
 
@@ -377,7 +377,7 @@ export const FSM_RULES = [
     targetHintLevel: null,
     hintPolicy: 'None (Passive non-intrusive observation)',
     cooldownPolicy: 'Passive (No active intervention emitted)',
-    messageSinhala: 'ඔයාට පුළුවන්! හොඳට හිතලා බලන්න.',
+    messageSinhala: 'හෙමින් හිතලා බලමු!',
     condition: () => true
   }
 ];

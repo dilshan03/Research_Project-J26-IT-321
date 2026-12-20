@@ -60,28 +60,28 @@ const PRACTICE_QUESTIONS: PracticeQuestion[] = [
     options: [7, 8, 9, 10],
     defaultGuidanceEn:
       '"Look at 4 and 5. Count the dots step by step!"',
-    defaultGuidanceSi: '4 ට තව 5ක් එකතු කරමු! පහළ තිත් ටික එකින් එක ගණන් කර බලන්න.',
+    defaultGuidanceSi: '4 යි 5 යි එකතු කරමු!',
     hints: {
       1: {
-        en: 'Hint 1: Look at 4 and 5. We are adding them together (+)!',
-        si: 'හෝඩුවාව 1: 4 ට තව 5ක් එකතු කරමු (+)!',
+        en: 'Add 4 and 5 together (+)!',
+        si: '4 යි 5 යි එකතු කරමු (+)!',
       },
       2: {
-        en: 'Hint 2: Count the blue dots (4), then count the green dots (5) from left to right!',
-        si: 'හෝඩුවාව 2: නිල් තිත් 4 ගණන් කරලා, එතැන් සිට කොළ තිත් 5ත් එක දිගට ගණන් කරන්න!',
+        en: 'Count the dots 1, 2, 3... from left to right!',
+        si: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
       },
       3: {
-        en: 'Hint 3: 4 ➔ 5, 6, 7, 8, 9... තිත් ඔක්කොම එකතු කළාම කීයද?',
-        si: 'හෝඩුවාව 3: 4 න් පටන් අරන් ඉදිරියට ගණන් කරමු: 5, 6, 7, 8, 9!',
+        en: 'Start at 4 and count 5 steps forward!',
+        si: '4 න් පස්සේ තව පියවර 5ක් ගණිමු!',
       },
       4: {
-        en: 'Hint 4: 4 + 4 = 8 යි. තව 1ක් දැම්මම 9 වෙනවා! කාඩ් එකෙන් 9 තෝරන්න.',
-        si: 'හෝඩුවාව 4: 4 + 4 = 8 යි. තව 1ක් දැම්මම 9 වෙනවා! කාඩ් එකෙන් 9 තෝරන්න.',
+        en: '4 + 4 = 8. What comes 1 after 8?',
+        si: '4 + 4 = 8 යි. 8 ට තව 1ක් දැම්මම කීයද?',
       },
     },
     explainStep: {
-      en: 'Step Breakdown: Start at 4, count 5 more: 5, 6, 7, 8, 9.',
-      si: 'පියවර පැහැදිලි කිරීම: 4 ට 4ක් දැම්මොත් 8යි. තව 1ක් එකතු කළ විට 9 ලැබේ.',
+      en: '4 + 4 = 8, plus 1 more!',
+      si: '4 + 4 = 8 යි, තව 1ක් එකතු කර බලන්න!',
     },
   },
   {
@@ -97,28 +97,28 @@ const PRACTICE_QUESTIONS: PracticeQuestion[] = [
     options: [10, 11, 12, 13],
     defaultGuidanceEn:
       '"5 + 5 makes 10! How much is 1 more than 10?"',
-    defaultGuidanceSi: '5 + 5 = 10 බව ඔයා දන්නවා! 10 ට තව 1ක් දැම්මම කීයද?',
+    defaultGuidanceSi: '5 යි 6 යි එකතු කරමු!',
     hints: {
       1: {
-        en: 'Hint 1: 5 and 6 are next-door numbers!',
-        si: 'හෝඩුවාව 1: 5 ට තව 6ක් එකතු කරමු!',
+        en: 'Add 5 and 6 together (+)!',
+        si: '5 යි 6 යි එකතු කරමු (+)!',
       },
       2: {
-        en: 'Hint 2: Count the 5 blue dots, then count the 6 green dots one by one!',
-        si: 'හෝඩුවාව 2: නිල් තිත් 5 ගණන් කර, එතැන් සිට කොළ තිත් 6 එකින් එක ගණන් කරන්න!',
+        en: 'Count all dots 1, 2, 3... from left to right!',
+        si: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
       },
       3: {
-        en: 'Hint 3: 5 + 5 = 10 යි. 6 කියන්නේ 5 ට වඩා 1ක් වැඩියි. එහෙනම් 10 ට තව 1ක් දාන්න!',
-        si: 'හෝඩුවාව 3: 5 + 5 = 10 යි. 6 ට තව 1ක් වැඩි නිසා 10 ට තව 1ක් දාන්න!',
+        en: '5 + 5 = 10. Now add 1 more!',
+        si: '5 + 5 = 10 යි. තව 1ක් ඉතිරියි!',
       },
       4: {
-        en: 'Hint 4: 10 න් පස්සේ එන ඊළඟ අංකය තමයි 11! කාඩ් එකෙන් 11 තෝරන්න.',
-        si: 'හෝඩුවාව 4: 10 න් පස්සේ එන ඊළඟ අංකය තමයි 11! කාඩ් එකෙන් 11 තෝරන්න.',
+        en: 'What number comes right after 10?',
+        si: '10 ට තව 1ක් දැම්මම කීයද? තෝරන්න!',
       },
     },
     explainStep: {
-      en: 'Step Breakdown: 5 + 5 = 10, then 10 + 1 = 11.',
-      si: 'පියවර පැහැදිලි කිරීම: 5 + 5 = 10. තව 1ක් එකතු කළ විට 11 ලැබේ.',
+      en: '5 + 5 = 10, plus 1 more!',
+      si: '5 + 5 = 10 යි, ඊළඟ අංකය තෝරන්න!',
     },
   },
   {
@@ -134,28 +134,28 @@ const PRACTICE_QUESTIONS: PracticeQuestion[] = [
     options: [11, 12, 13, 14],
     defaultGuidanceEn:
       '"6 + 6 = 12. Add 1 more!"',
-    defaultGuidanceSi: '6 + 6 = 12 බව මතක තබා ගන්න. ඊට තව 1ක් එකතු කරමු.',
+    defaultGuidanceSi: '6 යි 7 යි එකතු කරමු!',
     hints: {
       1: {
-        en: 'Hint 1: 6 + 7 addition.',
-        si: 'හෝඩුවාව 1: 6 ට තව 7ක් එකතු කරමු.',
+        en: 'Add 6 and 7 together (+)!',
+        si: '6 යි 7 යි එකතු කරමු (+)!',
       },
       2: {
-        en: 'Hint 2: Count the 6 blue dots, then keep counting the 7 green dots!',
-        si: 'හෝඩුවාව 2: නිල් තිත් 6 ගණන් කරලා, එතැන් සිට කොළ තිත් 7 ගණන් කරගෙන යන්න!',
+        en: 'Count the dots 1, 2, 3... one by one!',
+        si: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
       },
       3: {
-        en: 'Hint 3: 6 + 6 = 12 යි. 7 ට තව 1ක් වැඩි නිසා 12 ට තව 1ක් එකතු කරන්න!',
-        si: 'හෝඩුවාව 3: 6 + 6 = 12 යි. 7 ට තව 1ක් වැඩි නිසා 12 ට තව 1ක් එකතු කරන්න!',
+        en: '6 + 6 = 12. There is 1 more left!',
+        si: '6 + 6 = 12 යි. තව 1ක් ඉතිරියි!',
       },
       4: {
-        en: 'Hint 4: 12 ට 1ක් දැම්මම 13 ලැබෙනවා! කාඩ් වලින් 13 තෝරන්න.',
-        si: 'හෝඩුවාව 4: 12 ට 1ක් දැම්මම 13 ලැබෙනවා! කාඩ් වලින් 13 තෝරන්න.',
+        en: 'What is 12 plus 1 more?',
+        si: '12 ට තව 1ක් දැම්මම කීයද? තෝරන්න!',
       },
     },
     explainStep: {
-      en: 'Step Breakdown: (6 + 6) + 1 = 12 + 1 = 13.',
-      si: 'පියවර පැහැදිලි කිරීම: 6 + 6 = 12. තව 1ක් දැමූ විට 13 ලැබේ.',
+      en: '6 + 6 = 12, plus 1 more!',
+      si: '6 + 6 = 12 යි, තව 1ක් එකතු කරන්න!',
     },
   },
   {
@@ -171,28 +171,28 @@ const PRACTICE_QUESTIONS: PracticeQuestion[] = [
     options: [12, 13, 14, 15],
     defaultGuidanceEn:
       '"8 needs 2 to make 10. Split 5 into 2 and 3!"',
-    defaultGuidanceSi: '8 ට 10 වෙන්න තව 2ක් ඕනෑ. 5 න් 2ක් අරන් 10 හදමු!',
+    defaultGuidanceSi: '8 යි 5 යි එකතු කරමු!',
     hints: {
       1: {
-        en: 'Hint 1: 8 is very close to 10!',
-        si: 'හෝඩුවාව 1: 8 ට තව 5ක් එකතු කරමු.',
+        en: 'Add 8 and 5 together (+)!',
+        si: '8 යි 5 යි එකතු කරමු (+)!',
       },
       2: {
-        en: 'Hint 2: Count the blue dots (8), then count the green dots (5) one by one!',
-        si: 'හෝඩුවාව 2: නිල් තිත් 8 ගණන් කර, එතැන් සිට කොළ තිත් 5 එකින් එක එකතු කරන්න!',
+        en: 'Count all dots 1, 2, 3... from left to right!',
+        si: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
       },
       3: {
-        en: 'Hint 3: 8 ට 2ක් දැම්මම 10යි. 5 න් ඉතිරි 3 එකතු කර (10 + 3) බලන්න!',
-        si: 'හෝඩුවාව 3: 8 ට 2ක් දැම්මම 10යි. 5 න් ඉතිරි 3 එකතු කර (10 + 3) බලන්න!',
+        en: '8 + 2 = 10, with 3 more left!',
+        si: '8 + 2 = 10 යි. තව 3ක් ඉතිරියි!',
       },
       4: {
-        en: 'Hint 4: 10 ට 3ක් එකතු කළාම 13යි! කාඩ් එකෙන් 13 තෝරන්න.',
-        si: 'හෝඩුවාව 4: 10 ට 3ක් එකතු කළාම 13යි! කාඩ් එකෙන් 13 තෝරන්න.',
+        en: 'What is 10 + 3? Pick the card!',
+        si: '10 ට තව 3ක් දැම්මම කීයද? තෝරන්න!',
       },
     },
     explainStep: {
-      en: 'Step Breakdown: 8 + 2 = 10, then 10 + 3 = 13.',
-      si: 'පියවර පැහැදිලි කිරීම: 8 + 2 = 10. ඉතිරි 3 එකතු කළ විට 13 ලැබේ.',
+      en: '8 + 2 = 10, plus 3 more!',
+      si: '8 + 2 = 10 යි, ඉතිරි 3 එකතු කරන්න!',
     },
   },
   {
@@ -208,28 +208,28 @@ const PRACTICE_QUESTIONS: PracticeQuestion[] = [
     options: [13, 14, 15, 16],
     defaultGuidanceEn:
       '"7 + 7 = 14. 8 is 1 more than 7!"',
-    defaultGuidanceSi: '7 + 7 = 14 බව මතක් කරගන්න. 8 ට තව 1ක් එකතු කරමු.',
+    defaultGuidanceSi: '7 යි 8 යි එකතු කරමු!',
     hints: {
       1: {
-        en: 'Hint 1: 7 + 8 addition.',
-        si: 'හෝඩුවාව 1: 7 ට 8ක් එකතු කරමු.',
+        en: 'Add 7 and 8 together (+)!',
+        si: '7 යි 8 යි එකතු කරමු (+)!',
       },
       2: {
-        en: 'Hint 2: Count the 7 blue dots and then keep counting the 8 green dots!',
-        si: 'හෝඩුවාව 2: නිල් තිත් 7 ගණන් කර, එතැන් සිට කොළ තිත් 8 ගණන් කරගෙන යන්න!',
+        en: 'Count the dots 1, 2, 3... one by one!',
+        si: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
       },
       3: {
-        en: 'Hint 3: 7 + 7 = 14 යි. 8 ට තව 1ක් වැඩි නිසා 14 ට 1ක් එකතු කරන්න!',
-        si: 'හෝඩුවාව 3: 7 + 7 = 14 යි. 8 ට තව 1ක් වැඩි නිසා 14 ට 1ක් එකතු කරන්න!',
+        en: '7 + 7 = 14, with 1 more left!',
+        si: '7 + 7 = 14 යි. තව 1ක් ඉතිරියි!',
       },
       4: {
-        en: 'Hint 4: 14 ට 1ක් දැම්මම 15 වෙනවා! කාඩ් වලින් 15 තෝරන්න.',
-        si: 'හෝඩුවාව 4: 14 ට 1ක් දැම්මම 15 වෙනවා! කාඩ් වලින් 15 තෝරන්න.',
+        en: 'What is 14 + 1? Pick the card!',
+        si: '14 ට තව 1ක් දැම්මම කීයද? තෝරන්න!',
       },
     },
     explainStep: {
-      en: 'Step Breakdown: 7 + 7 = 14, then 14 + 1 = 15.',
-      si: 'පියවර පැහැදිලි කිරීම: 7 + 7 = 14. තව 1ක් දැමූ විට 15 ලැබේ.',
+      en: '7 + 7 = 14, plus 1 more!',
+      si: '7 + 7 = 14 යි, තව 1ක් එකතු කරන්න!',
     },
   },
   {
@@ -245,28 +245,28 @@ const PRACTICE_QUESTIONS: PracticeQuestion[] = [
     options: [11, 12, 13, 14],
     defaultGuidanceEn:
       '"9 needs only 1 to become 10! Take 1 from 4."',
-    defaultGuidanceSi: '9 ට 10 වෙන්න ඕනෑ 1යි! 4 න් 1ක් 9 ට දෙමු.',
+    defaultGuidanceSi: '9 යි 4 යි එකතු කරමු!',
     hints: {
       1: {
-        en: 'Hint 1: 9 is 1 step away from 10.',
-        si: 'හෝඩුවාව 1: 9 ට තව 4ක් එකතු කරමු.',
+        en: 'Add 9 and 4 together (+)!',
+        si: '9 යි 4 යි එකතු කරමු (+)!',
       },
       2: {
-        en: 'Hint 2: Count the 9 blue dots, then count the 4 green dots!',
-        si: 'හෝඩුවාව 2: නිල් තිත් 9 ගණන් කර, එතැන් සිට කොළ තිත් 4 දිගටම ගණන් කරන්න!',
+        en: 'Count all dots 1, 2, 3... from left to right!',
+        si: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
       },
       3: {
-        en: 'Hint 3: 9 ට 1ක් දැම්මම 10යි. 4 න් ඉතිරි 3 එකතු කර (10 + 3) බලන්න!',
-        si: 'හෝඩුවාව 3: 9 ට 1ක් දැම්මම 10යි. 4 න් ඉතිරි 3 එකතු කර (10 + 3) බලන්න!',
+        en: '9 + 1 = 10, with 3 more left!',
+        si: '9 + 1 = 10 යි. තව 3ක් ඉතිරියි!',
       },
       4: {
-        en: 'Hint 4: 10 + 3 = 13 යි! කාඩ් එකෙන් 13 තෝරන්න.',
-        si: 'හෝඩුවාව 4: 10 + 3 = 13 යි! කාඩ් එකෙන් 13 තෝරන්න.',
+        en: 'What is 10 + 3? Pick the card!',
+        si: '10 ට තව 3ක් දැම්මම කීයද? තෝරන්න!',
       },
     },
     explainStep: {
-      en: 'Step Breakdown: 9 + 1 = 10, then 10 + 3 = 13.',
-      si: 'පියවර පැහැදිලි කිරීම: 9 + 1 = 10. ඉතිරි 3 දැමූ විට 13 ලැබේ.',
+      en: '9 + 1 = 10, plus 3 more!',
+      si: '9 + 1 = 10 යි, ඉතිරි 3 එකතු කරන්න!',
     },
   },
   {
@@ -282,28 +282,28 @@ const PRACTICE_QUESTIONS: PracticeQuestion[] = [
     options: [14, 15, 16, 18],
     defaultGuidanceEn:
       '"Double 8! 8 + 2 makes 10, plus remaining 6!"',
-    defaultGuidanceSi: '8 ඒවා දෙකක්! 8 + 2 = 10 හදා ඉතිරි 6 එකතු කරමු.',
+    defaultGuidanceSi: '8 යි 8 යි එකතු කරමු!',
     hints: {
       1: {
-        en: 'Hint 1: Two identical numbers: 8 + 8.',
-        si: 'හෝඩුවාව 1: 8 ට තව 8ක් එකතු කරමු.',
+        en: 'Add 8 and 8 together (+)!',
+        si: '8 යි 8 යි එකතු කරමු (+)!',
       },
       2: {
-        en: 'Hint 2: Count the 8 blue dots, then count the 8 green dots!',
-        si: 'හෝඩුවාව 2: නිල් තිත් 8 ගණන් කර, එතැන් සිට කොළ තිත් 8 දිගටම ගණන් කරන්න!',
+        en: 'Count the dots 1, 2, 3... one by one!',
+        si: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
       },
       3: {
-        en: 'Hint 3: 8 ට 2ක් දැම්මම 10යි. ඉතිරි 6 එකතු කර (10 + 6) බලන්න!',
-        si: 'හෝඩුවාව 3: 8 ට 2ක් දැම්මම 10යි. ඉතිරි 6 එකතු කර (10 + 6) බලන්න!',
+        en: '8 + 2 = 10, with 6 more left!',
+        si: '8 + 2 = 10 යි. තව 6ක් ඉතිරියි!',
       },
       4: {
-        en: 'Hint 4: 10 ට 6ක් දැම්මම 16 වෙනවා! කාඩ් වලින් 16 තෝරන්න.',
-        si: 'හෝඩුවාව 4: 10 ට 6ක් දැම්මම 16 වෙනවා! කාඩ් වලින් 16 තෝරන්න.',
+        en: 'What is 10 + 6? Pick the card!',
+        si: '10 ට තව 6ක් දැම්මම කීයද? තෝරන්න!',
       },
     },
     explainStep: {
-      en: 'Step Breakdown: (8 + 2) + 6 = 10 + 6 = 16.',
-      si: 'පියවර පැහැදිලි කිරීම: 8 + 2 = 10. ඉතිරි 6 දැමූ විට 16 ලැබේ.',
+      en: '8 + 2 = 10, plus 6 more!',
+      si: '8 + 2 = 10 යි, ඉතිරි 6 එකතු කරන්න!',
     },
   },
   {
@@ -319,28 +319,28 @@ const PRACTICE_QUESTIONS: PracticeQuestion[] = [
     options: [14, 15, 16, 17],
     defaultGuidanceEn:
       '"Make 10 with 9 + 1, then add 5!"',
-    defaultGuidanceSi: '6 න් 1ක් 9 ට දීලා 10 හදමු. ඉතිරි 5 එකතු කරමු.',
+    defaultGuidanceSi: '9 යි 6 යි එකතු කරමු!',
     hints: {
       1: {
-        en: 'Hint 1: 9 + 6 addition.',
-        si: 'හෝඩුවාව 1: 9 ට තව 6ක් එකතු කරමු.',
+        en: 'Add 9 and 6 together (+)!',
+        si: '9 යි 6 යි එකතු කරමු (+)!',
       },
       2: {
-        en: 'Hint 2: Count the 9 blue dots, then count the 6 green dots!',
-        si: 'හෝඩුවාව 2: නිල් තිත් 9 ගණන් කර, එතැන් සිට කොළ තිත් 6 දිගටම ගණන් කරන්න!',
+        en: 'Count all dots 1, 2, 3... from left to right!',
+        si: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
       },
       3: {
-        en: 'Hint 3: 9 ට 1ක් දැම්මම 10යි. 6 න් ඉතිරි 5 එකතු කර (10 + 5) බලන්න!',
-        si: 'හෝඩුවාව 3: 9 ට 1ක් දැම්මම 10යි. 6 න් ඉතිරි 5 එකතු කර (10 + 5) බලන්න!',
+        en: '9 + 1 = 10, with 5 more left!',
+        si: '9 + 1 = 10 යි. තව 5ක් ඉතිරියි!',
       },
       4: {
-        en: 'Hint 4: 10 ට 5ක් දැම්මම 15 වෙනවා! නිවැරදි කාඩ් එක 15 වේ.',
-        si: 'හෝඩුවාව 4: 10 ට 5ක් දැම්මම 15 වෙනවා! නිවැරදි කාඩ් එක 15 වේ.',
+        en: 'What is 10 + 5? Pick the card!',
+        si: '10 ට තව 5ක් දැම්මම කීයද? තෝරන්න!',
       },
     },
     explainStep: {
-      en: 'Step Breakdown: (9 + 1) + 5 = 10 + 5 = 15.',
-      si: 'පියවර පැහැදිලි කිරීම: 9 + 1 = 10. ඉතිරි 5 දැමූ විට 15 ලැබේ.',
+      en: '9 + 1 = 10, plus 5 more!',
+      si: '9 + 1 = 10 යි, ඉතිරි 5 එකතු කරන්න!',
     },
   },
   {
@@ -356,28 +356,28 @@ const PRACTICE_QUESTIONS: PracticeQuestion[] = [
     options: [15, 16, 17, 18],
     defaultGuidanceEn:
       '"Almost there! Give 1 from 7 to 9 to make 10."',
-    defaultGuidanceSi: '7 න් 1ක් 9 ට දීලා 10 හදමු. ඉතිරි 6 එකතු කරමු.',
+    defaultGuidanceSi: '7 යි 9 යි එකතු කරමු!',
     hints: {
       1: {
-        en: 'Hint 1: 7 + 9 addition.',
-        si: 'හෝඩුවාව 1: 7 ට තව 9ක් එකතු කරමු.',
+        en: 'Add 7 and 9 together (+)!',
+        si: '7 යි 9 යි එකතු කරමු (+)!',
       },
       2: {
-        en: 'Hint 2: Count the 7 blue dots, then count the 9 green dots!',
-        si: 'හෝඩුවාව 2: නිල් තිත් 7 ගණන් කර, එතැන් සිට කොළ තිත් 9 දිගටම ගණන් කරන්න!',
+        en: 'Count the dots 1, 2, 3... one by one!',
+        si: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
       },
       3: {
-        en: 'Hint 3: 9 ට 1ක් දුන්නම 10යි. 7 න් ඉතිරි 6 එකතු කර (10 + 6) බලන්න!',
-        si: 'හෝඩුවාව 3: 9 ට 1ක් දැම්මම 10යි. 7 න් ඉතිරි 6 එකතු කර (10 + 6) බලන්න!',
+        en: '9 + 1 = 10, with 6 more left!',
+        si: '9 + 1 = 10 යි. තව 6ක් ඉතිරියි!',
       },
       4: {
-        en: 'Hint 4: 10 ට 6ක් එකතු කළාම 16 වෙනවා! කාඩ් වලින් 16 තෝරන්න.',
-        si: 'හෝඩුවාව 4: 10 ට 6ක් එකතු කළාම 16 වෙනවා! කාඩ් වලින් 16 තෝරන්න.',
+        en: 'What is 10 + 6? Pick the card!',
+        si: '10 ට තව 6ක් දැම්මම කීයද? තෝරන්න!',
       },
     },
     explainStep: {
-      en: 'Step Breakdown: (9 + 1) + 6 = 10 + 6 = 16.',
-      si: 'පියවර පැහැදිලි කිරීම: 9 + 1 = 10. ඉතිරි 6 දැමූ විට 16 ලැබේ.',
+      en: '9 + 1 = 10, plus 6 more!',
+      si: '9 + 1 = 10 යි, ඉතිරි 6 එකතු කරන්න!',
     },
   },
   {
@@ -393,28 +393,28 @@ const PRACTICE_QUESTIONS: PracticeQuestion[] = [
     options: [15, 16, 17, 18],
     defaultGuidanceEn:
       '"Final question! Borrow 1 from 8 to make 10 with 9!"',
-    defaultGuidanceSi: 'අවසාන ප්‍රශ්නය! 8 න් 1ක් 9 ට දී 10 හදාගමු.',
+    defaultGuidanceSi: '9 යි 8 යි එකතු කරමු!',
     hints: {
       1: {
-        en: 'Hint 1: Final challenge: 9 + 8.',
-        si: 'හෝඩුවාව 1: 9 ට තව 8ක් එකතු කරමු.',
+        en: 'Add 9 and 8 together (+)!',
+        si: '9 යි 8 යි එකතු කරමු (+)!',
       },
       2: {
-        en: 'Hint 2: Count the 9 blue dots, then count the 8 green dots!',
-        si: 'හෝඩුවාව 2: නිල් තිත් 9 ගණන් කර, එතැන් සිට කොළ තිත් 8 දිගටම ගණන් කරන්න!',
+        en: 'Count all dots 1, 2, 3... from left to right!',
+        si: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
       },
       3: {
-        en: 'Hint 3: 9 ට 1ක් දැම්මම 10යි. 8 න් ඉතිරි 7 එකතු කර (10 + 7) බලන්න!',
-        si: 'හෝඩුවාව 3: 9 ට 1ක් දැම්මම 10යි. 8 න් ඉතිරි 7 එකතු කර (10 + 7) බලන්න!',
+        en: '9 + 1 = 10, with 7 more left!',
+        si: '9 + 1 = 10 යි. තව 7ක් ඉතිරියි!',
       },
       4: {
-        en: 'Hint 4: 10 ට 7ක් දැම්මම 17යි! කාඩ් එකෙන් 17 තෝරන්න.',
-        si: 'හෝඩුවාව 4: 10 ට 7ක් දැම්මම 17යි! කාඩ් එකෙන් 17 තෝරන්න.',
+        en: 'What is 10 + 7? Pick the card!',
+        si: '10 ට තව 7ක් දැම්මම කීයද? තෝරන්න!',
       },
     },
     explainStep: {
-      en: 'Step Breakdown: (9 + 1) + 7 = 10 + 7 = 17.',
-      si: 'පියවර පැහැදිලි කිරීම: 9 + 1 = 10. ඉතිරි 7 දැමූ විට 17 ලැබේ.',
+      en: '9 + 1 = 10, plus 7 more!',
+      si: '9 + 1 = 10 යි, ඉතිරි 7 එකතු කරන්න!',
     },
   },
 ];
@@ -613,8 +613,8 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
     setExplanationActive(false);
     resetHints();
     playAction('wave', {
-      message: `${studentName}, අපි ප්‍රශ්න 10 මුලසිට නැවත පටන් ගමු!`,
-      duration: 3,
+      message: 'මුල ඉඳන් කරමු!',
+      duration: 2.5,
     });
   };
 
@@ -634,8 +634,8 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
     setInternalGameActive(true);
     onStartGame?.();
     playAction('wave', {
-      message: `ආයුබෝවන් ${studentName}! අපි ප්‍රශ්න 10 පුහුණුව ආරම්භ කරමු!`,
-      duration: 3.5,
+      message: `හායි ${studentName}! ගණන් හදමු!`,
+      duration: 3.0,
     });
   };
 
@@ -687,8 +687,8 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
     if (currentQuestionIdx < PRACTICE_QUESTIONS.length - 1) {
       handleGoToStep(currentQuestionIdx + 1);
       playAction('wave', {
-        message: 'ඊළඟ ගැටලුව බලමු! ඔයාට පුළුවන්!',
-        duration: 3,
+        message: 'ඊළඟ ගාණ බලමු!',
+        duration: 2.5,
       });
     } else {
       setIsSessionComplete(true);
@@ -700,7 +700,6 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
     setExplanationActive(false);
     logHint(level);
 
-    const hintData = activeQuestion.hints[level as 1 | 2 | 3 | 4];
     const animMap = {
       1: 'smallHint',
       2: 'guidedHint',
@@ -708,9 +707,9 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
       4: 'explain',
     } as const;
 
+    // Keep 3D agent head speech bubble ultra-short (ACTION_SPEECH_MAP) while HintBoard displays the visual hint
     playAction(animMap[level as 1 | 2 | 3 | 4], {
-      message: hintData.si,
-      duration: 4,
+      duration: 3.5,
     });
   };
 
@@ -720,10 +719,10 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
   };
 
   const activeHintBoardHints = {
-    1: { title: 'පොඩි හෝඩුවාවක්', description: activeQuestion.hints[1].si },
-    2: { title: 'තිත් ගණන් කිරීම', description: activeQuestion.hints[2].si },
-    3: { title: 'පියවරෙන් පියවර', description: activeQuestion.hints[3].si },
-    4: { title: 'ගැටලුව විසඳන හැටි', description: activeQuestion.hints[4].si },
+    1: { title: 'ඉලක්කම් බලමු', description: activeQuestion.hints[1].si },
+    2: { title: 'තිත් ගණිමු', description: activeQuestion.hints[2].si },
+    3: { title: 'ලේසි පියවර', description: activeQuestion.hints[3].si },
+    4: { title: 'හදන හැටි', description: activeQuestion.hints[4].si },
   };
 
   const bktConfidencePct =
@@ -1017,7 +1016,7 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
                     {/* Simple Guidance text for child */}
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-mq-primary-dark bg-sky-50 px-3.5 py-1 rounded-full border border-sky-200">
                       <span>👉</span>
-                      <span>වමේ සිට දකුණට 1, 2, 3... ලෙස තිත් ටික එකතු කරලා ගණන් කරමු!</span>
+                      <span>1, 2, 3... තිත් එකින් එක ගණන් කරන්න!</span>
                     </div>
                   </div>
                 )}
@@ -1077,15 +1076,17 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
                     <p className="text-xs sm:text-sm font-extrabold sinhala leading-snug">
                       {answerFeedback === 'correct'
                         ? currentQuestionIdx < PRACTICE_QUESTIONS.length - 1
-                          ? 'නිවැරදියි! තරු +25 සහ කාසි +10 ක් ලැබුණා! ඊළඟ ප්‍රශ්නයට යමින්...'
-                          : 'නිවැරදියි! ප්‍රශ්න 10 ම සාර්ථකයි!'
-                        : 'තව පොඩ්ඩක් හිතලා බලමු! දකුණු පසින් උදව්වක් ගන්නත් පුළුවන්.'}
+                          ? 'ෂා! හරි! ⭐ +25  🪙 +10'
+                          : 'ෂා! ප්‍රශ්න 10 ම ඉවරයි!'
+                        : 'කමක් නෑ, ආයෙත් බලමු! 💡 උදව් ගන්න පුළුවන්.'}
                     </p>
-                    <p className="text-[11px] text-mq-text-muted">
-                      {answerFeedback === 'correct'
-                        ? `Concept Mastery P(L): ${bktConfidencePct}%`
-                        : `Active Pedagogical State: ${fsmDecision.fsmState}`}
-                    </p>
+                    {showResearchHUD && (
+                      <p className="text-[11px] text-mq-text-muted">
+                        {answerFeedback === 'correct'
+                          ? `Concept Mastery P(L): ${bktConfidencePct}%`
+                          : `Active Pedagogical State: ${fsmDecision.fsmState}`}
+                      </p>
+                    )}
                   </div>
                 </div>
 

@@ -86,9 +86,9 @@ const ASSET_ICON: Record<VisualAssetTag, string> = {
 };
 
 const FEEDBACK = {
-  correct: { si: 'හරි! ඉතා හොඳයි!', en: 'Correct! Well done!' },
-  retry: { si: 'කමක් නැහැ, නැවත උත්සාහ කරන්න', en: "That's okay, try again" },
-  done: { si: 'ඔබ ක්‍රීඩාව අවසන් කළා!', en: 'You finished the activity!' },
+  correct: { si: 'ෂා! හරියටම හරි!', en: 'Correct! Well done!' },
+  retry: { si: 'කමක් නෑ, ආයෙත් බලමු!', en: "That's okay, try again" },
+  done: { si: 'ෂා! ඔක්කොම ඉවරයි!', en: 'You finished the activity!' },
 };
 
 function speak(text: string, lang: Lang) {
@@ -287,9 +287,9 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
           useAgentStore.getState().playAction('thinking', {
             message:
               lang === 'si'
-                ? 'කල්පනා කරනවද? හෝඩුවාවක් බලන්න මාව ඔබන්න! 💡'
-                : 'Thinking hard? Click me to see hints! 💡',
-            duration: 4.5,
+                ? 'උදව් ඕනද? මාව ඔබන්න! 💡'
+                : 'Need a hint? Tap me! 💡',
+            duration: 4.0,
           });
         }
         return next;
@@ -307,9 +307,9 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
       useAgentStore.getState().playAction('thinking', {
         message:
           lang === 'si'
-            ? 'උදව්වක් අවශ්‍යද? හෝඩුවාවක් බලන්න මාව ඔබන්න! 💡'
-            : 'Need some help? Click me to see hints! 💡',
-        duration: 4.5,
+            ? 'පොඩි උදව්වක් බලමුද? 💡'
+            : 'Want a small hint? 💡',
+        duration: 4.0,
       });
     }
   }, [wrongPicks.size, isSupportActive, solved, finished, lang]);
@@ -323,9 +323,9 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
       useAgentStore.getState().playAction('wave', {
         message:
           lang === 'si'
-            ? 'හෝඩුවාවන් බලාගන්න! 💡'
-            : 'Check out the hints! 💡',
-        duration: 3.5,
+            ? 'පහළ උදව්ව බලමු! 💡'
+            : 'See the hint below! 💡',
+        duration: 3.0,
       });
     }
   };
@@ -422,13 +422,12 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
     if (finished) return;
 
     if (stepIndex === 0 && currentStep) {
-      // Support Agent initial greeting (MathBot introduces itself as the helper)
       const supportIntro =
         lang === 'si'
-          ? 'ආයුබෝවන්! මම ඔයාගේ AI සහයක (MathBot). ගණන හදන්න උදව් අවශ්‍ය නම් මම හෝඩුවාවක් දෙන්නම්! 💡'
-          : "Hello! I'm your AI support companion. Need help? Tap the bulb for a hint! 💡";
+          ? 'හායි! උදව් ඕන නම් 💡 ඔබන්න!'
+          : 'Hi! Tap 💡 if you need help!';
 
-      useAgentStore.getState().playAction('wave', { message: supportIntro, duration: 4.0 });
+      useAgentStore.getState().playAction('wave', { message: supportIntro, duration: 3.5 });
     }
   }, [stepIndex, lang, finished, currentStep, blueprint, theme]);
 
@@ -448,15 +447,13 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
       setDisplayedStars((prev) => (prev !== undefined ? prev + starsEarned : prev));
       setDisplayedCoins((prev) => (prev !== undefined ? prev + earnedCoins : prev));
 
-      // Celebration dialogue referencing this specific game
       const celebrationMsg =
-        blueprint.story_narrative?.gaja_dialogue?.celebrate?.[lang] ||
-        (lang === 'si'
-          ? `විශිෂ්ටයි! ඔයා '${theme.name_si}' හි සියලුම පියවර සාර්ථකව ජයගත්තා! 🎉`
-          : `Splendid! You successfully completed all steps in ${theme.name_en}! 🎉`);
+        lang === 'si'
+          ? 'ෂා! ඔක්කොම හරි! ඔයා දිනුම්! 🎉'
+          : 'Awesome! All done! 🎉';
 
       setIsSupportActive(true);
-      useAgentStore.getState().playAction('correctCelebrate', { message: celebrationMsg, duration: 5.0 });
+      useAgentStore.getState().playAction('correctCelebrate', { message: celebrationMsg, duration: 4.5 });
 
       if (onComplete) {
         onComplete({
@@ -483,56 +480,51 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
     onProgressUpdate,
   ]);
 
-  // Construct dynamic 4-level hints strictly referencing THIS micro-step
+  // Construct concise, kid-friendly 4-level hints without overwhelming text
   const stepHints = useMemo(() => {
     if (!currentStep) return {};
-    const gaja = blueprint.story_narrative?.gaja_dialogue;
     const isSi = lang === 'si';
 
-    // Hint 1: Focus attention on this step's question and items
     const lvl1Desc = isSi
-      ? `පියවර ${currentStep.step_order} දෙස බලන්න: "${currentStep.instruction_si}". මෙහි ඇති අගයන් කෙරෙහි අවධානය යොමු කරන්න.`
-      : `Look at Step ${currentStep.step_order}: "${currentStep.instruction_en}". Pay attention to the given values.`;
+      ? 'ප්‍රශ්නයේ ඉලක්කම් දෙස බලමු!'
+      : 'Look closely at the numbers!';
 
-    // Hint 2: Scaffolding hint from this game's narrative or operation
-    const lvl2Desc =
-      gaja?.hint?.[lang] ||
-      (isSi
-        ? currentStep.action_type === 'SELECT_OPERATOR'
-          ? 'අගයන් එකතු වෙනවා නම් (+) ද, අඩු වෙනවා නම් (-) ද තෝරන්න.'
-          : 'සංඛ්‍යා පියවරෙන් පියවර සන්සුන්ව ගණන් කර බලන්න.'
-        : 'Count step by step steadily.');
+    const lvl2Desc = isSi
+      ? currentStep.action_type === 'SELECT_OPERATOR'
+        ? 'එකතු වෙනවා නම් (+), අඩු වෙනවා නම් (-)!'
+        : 'තිත් හෝ රූප එකින් එක ගණන් කරමු!'
+      : 'Count the items one by one!';
 
-    // Hint 3: Distractor elimination based on the actual wrong options of this step
     const wrongOptions = currentStep.game_options.filter((o) => !o.is_correct);
     const sampleWrong = wrongOptions[0];
     const lvl3Desc = sampleWrong
       ? isSi
-        ? `සිතන්න: "${sampleWrong.text_si}" මෙතැනට ගැළපෙන්නේ නැත. ඉතිරි විකල්ප සලකා බලන්න.`
-        : `Note: "${sampleWrong.text_en}" is not the right choice. Consider the remaining options.`
+        ? `"${sampleWrong.text_si}" නෙවෙයි. ඉතිරි ඒවා බලමු!`
+        : `Not "${sampleWrong.text_en}". Check the others!`
       : isSi
-      ? 'ඉතිරි පිළිතුරු අතරින් වඩාත්ම ගැළපෙන අගය තෝරන්න.'
-      : 'Select the best matching option from the choices.';
+      ? 'ගැළපෙනම කාඩ්පත තෝරන්න!'
+      : 'Pick the matching card!';
 
-    // Hint 4: Clear solution reveal for this step
-    const lvl4Desc = isSi
-      ? `මෙම පියවරේ නිවැරදි පිළිතුර වන්නේ "${currentStep.correct_target_value}" වේ! එය තෝරන්න.`
-      : `The correct answer for this step is "${currentStep.correct_target_value}"! Select it.`;
+    const secondWrong = wrongOptions[1];
+    const lvl4Desc = secondWrong
+      ? isSi
+        ? `"${sampleWrong.text_si}" සහ "${secondWrong.text_si}" දෙකම නෙවෙයි — ඉතිරි කාඩ්පත බලන්න!`
+        : `Not "${sampleWrong.text_en}" or "${secondWrong.text_en}" — pick the right card!`
+      : isSi
+      ? 'දැන් හරිම ලේසියි — ඉතිරි නිවැරදි කාඩ්පත තෝරන්න!'
+      : 'Now pick the remaining matching card!';
 
     return {
-      1: { title: isSi ? 'හෝඩුවාව 1 (අවධානය)' : 'Hint 1 (Focus)', description: lvl1Desc },
-      2: { title: isSi ? 'හෝඩුවාව 2 (මඟපෙන්වීම)' : 'Hint 2 (Guide)', description: lvl2Desc },
-      3: { title: isSi ? 'හෝඩුවාව 3 (විශ්ලේෂණය)' : 'Hint 3 (Breakdown)', description: lvl3Desc },
-      4: { title: isSi ? 'හෝඩුවාව 4 (විසඳුම)' : 'Hint 4 (Solution)', description: lvl4Desc },
+      1: { title: isSi ? 'ඉලක්කම් බලමු' : 'Focus', description: lvl1Desc },
+      2: { title: isSi ? 'ගණන් කරමු' : 'Count', description: lvl2Desc },
+      3: { title: isSi ? 'පියවර බලමු' : 'Step', description: lvl3Desc },
+      4: { title: isSi ? 'හදන හැටි' : 'Solve', description: lvl4Desc },
     };
-  }, [currentStep, blueprint.story_narrative, lang]);
+  }, [currentStep, lang]);
 
-  // Handle Hint Request from child
+  // Handle Hint Request from child (short head-bubble cue + clean HintBoard below)
   const handleHintRequest = (level: HintLevel) => {
     logHint(level);
-
-    const hintObj = stepHints[level as keyof typeof stepHints];
-    const hintMsg = hintObj?.description || 'ගැටලුව සන්සුන්ව විසඳන්න.';
 
     const actionMap: Record<HintLevel, 'smallHint' | 'guidedHint' | 'stepByStep' | 'explain'> = {
       0: 'smallHint',
@@ -542,9 +534,9 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
       4: 'explain',
     };
 
+    // Keep speech bubble ultra-short via ACTION_SPEECH_MAP; HintBoard displays the visual hint
     useAgentStore.getState().playAction(actionMap[level] || 'smallHint', {
-      message: hintMsg,
-      duration: 4.5,
+      duration: 3.5,
     });
   };
 
@@ -588,26 +580,22 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
       setSolved(true);
       setFeedback('correct');
 
-      // Gaja praises the student referencing this exact correct choice
       const praiseMsg =
-        blueprint.story_narrative?.gaja_dialogue?.praise?.[lang] ||
-        (lang === 'si'
-          ? `හරිම අපූරුයි! '${opt.text_si}' පිළිතුර හරියටම හරි! 🌟`
-          : `Awesome! '${opt.text_en}' is the correct choice! 🌟`);
+        lang === 'si'
+          ? `ෂා! '${opt.text_si}' හරියටම හරි! 🌟`
+          : `Awesome! '${opt.text_en}' is right! 🌟`;
 
-      useAgentStore.getState().playAction('clap', { message: praiseMsg, duration: 3.5 });
+      useAgentStore.getState().playAction('clap', { message: praiseMsg, duration: 3.0 });
     } else {
       setWrongPicks((s) => new Set(s).add(opt.text_en));
       setFeedback('retry');
 
-      // Gaja gently encourages the student referencing this mistake and advising a hint
       const retryMsg =
-        blueprint.story_narrative?.gaja_dialogue?.retry?.[lang] ||
-        (lang === 'si'
-          ? `'${opt.text_si}' නෙවෙයි. කමක් නෑ, හෝඩුවාවක් බලලා නැවත උත්සාහ කරමු!`
-          : `'${opt.text_en}' is not quite right. Check a hint and try again!`);
+        lang === 'si'
+          ? 'කමක් නෑ, ආයෙත් බලමු!'
+          : 'Try again!';
 
-      useAgentStore.getState().playAction('tryAgain', { message: retryMsg, duration: 3.5 });
+      useAgentStore.getState().playAction('tryAgain', { message: retryMsg, duration: 3.0 });
     }
   };
 

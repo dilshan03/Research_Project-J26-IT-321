@@ -81,7 +81,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'encourage',
     hintPolicy: 'Hold at Level 1 (Cognitive brake before full scaffolding)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'හොඳට ප්‍රශ්නය කියවලා, පොඩ්ඩක් හිතලා උත්තරය තෝරමු.',
+    messageSinhala: 'පොඩ්ඩක් ඉන්න, හෙමින් බලමු!',
     sampleTriggerContext: { isImpulsive: true, consecutiveErrors: 1, lastAnswerIsCorrect: false },
   },
   {
@@ -98,8 +98,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'encourage',
     hintPolicy: 'Maintain active visual support: clamp(highestHintLevel, 1, 4)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala:
-      'කලබල වෙන්න එපා! අපි ගැඹුරු හුස්මක් අරන් පොඩ්ඩක් විවේකීව බලමු. ඔයාට මේක කරන්න පුළුවන්.',
+    messageSinhala: 'හෙමින් හුස්මක් ගමු. ඔයාට පුළුවන්!',
     sampleTriggerContext: { isFrustrated: true, consecutiveErrors: 3, frustrationIndex: 0.8 },
   },
   {
@@ -116,8 +115,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'wave',
     hintPolicy: 'Level 0 (Re-orient focus first; AD-BKT shields mastery)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala:
-      'පොඩ්ඩක් තිරය දෙස බලමුද? ඔයාගේ ලකුණු ආරක්ෂිතයි! අපි අවධානයෙන් මේ පියවර කරමු.',
+    messageSinhala: 'මෙහෙ බලමු! ලකුණු අඩුවෙන්නේ නෑ!',
     sampleTriggerContext: {
       cameraPermissionGranted: true,
       cameraAttentionScore: 0.3,
@@ -140,8 +138,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'thinking',
     hintPolicy: 'Level 1 Warm-up Orienting Cue + EASY_SCAFFOLD difficulty',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala:
-      'දවස් කිහිපයකට පසු අපි නැවත හමුවුණා! මුලින්ම පොඩි පුනරීක්ෂණ ප්‍රශ්නයකින් මතකය අලුත් කරගමු.',
+    messageSinhala: 'ආයෙත් හමුවුණා! ලේසි ගාණක් හදමු!',
     sampleTriggerContext: {
       retentionScore: 0.52,
       revisionRecommended: true,
@@ -164,7 +161,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'correctCelebrate',
     hintPolicy: 'None (Concept mastered; advance ZPD challenge)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'විශිෂ්ටයි! ඔයා මේ ගණිත සංකල්පය සම්පූර්ණයෙන්ම ප්‍රගුණ කර අවසන්!',
+    messageSinhala: 'ෂා! ඔයා සුපිරියි!',
     sampleTriggerContext: { bktKnowledge: 0.92, consecutiveCorrect: 3, consecutiveErrors: 0 },
   },
   {
@@ -181,7 +178,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'correctCelebrate',
     hintPolicy: 'None (Unassisted recall expands memory stability S_t)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'විශිෂ්ටයි! කිසිම උදව්වක් නැතුව ඔයා තනියම නිවැරදි උත්තරය සොයාගත්තා!',
+    messageSinhala: 'ෂා! තනියමම හරි!',
     sampleTriggerContext: { lastAnswerIsCorrect: true, highestHintLevel: 0, bktKnowledge: 0.55 },
   },
   {
@@ -198,7 +195,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'clap',
     hintPolicy: 'None (Graded BKT credit weighted by hint tier)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'නියමයි! හෝඩුවාවේ ආධාරයෙන් ඔයා නිවැරදි උත්තරය සොයාගත්තා. දිගටම කරමු!',
+    messageSinhala: 'හරි හොඳයි! දිගටම කරමු!',
     sampleTriggerContext: { lastAnswerIsCorrect: true, highestHintLevel: 3, bktKnowledge: 0.45 },
   },
   {
@@ -215,7 +212,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'thinking',
     hintPolicy: 'Level 0 (Withhold hint to preserve self-correction agency)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'ඔයා මේ ගණිත ක්‍රමය හොඳට දන්නවා! පොඩි අතපසුවීමක් උනේ, ආයෙත් ගණනය කර බලන්න.',
+    messageSinhala: 'ඔයා මේක දන්නවා! ආයෙත් බලමු!',
     sampleTriggerContext: {
       consecutiveErrors: 1,
       highestHintLevel: 0,
@@ -237,7 +234,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'wave',
     hintPolicy: 'Offer Level 1 Focus Prompt',
     cooldownPolicy: 'Throttled (12s Cooldown Guard prevents nagging)',
-    messageSinhala: 'අපි ඊළඟ පියවර කරමුද? මම ඔයාට උදව් කරන්න ලෑස්තියි!',
+    messageSinhala: 'අපි ගාණ හදමුද?',
     sampleTriggerContext: { currentIdleTimeMs: 16500, consecutiveErrors: 0 },
   },
   {
@@ -253,7 +250,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'thinking',
     hintPolicy: 'Unlock Level 1 (Auto-open HintBoard)',
     cooldownPolicy: 'Throttled (12s Cooldown Guard on repeated passive trigger)',
-    messageSinhala: 'කලබල වෙන්න එපා! අපි පළවෙනි හෝඩුවාවෙන් පටන් ගමු.',
+    messageSinhala: 'මෙන්න පොඩි උදව්වක්!',
     sampleTriggerContext: { consecutiveErrors: 2, highestHintLevel: 0, bktKnowledge: 0.35 },
   },
   {
@@ -270,7 +267,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'thinking',
     hintPolicy: 'Escalate Tier: min(4, h + 1) (Dots -> Steps -> Guided)',
     cooldownPolicy: 'Throttled (12s Cooldown Guard on repeated passive trigger)',
-    messageSinhala: 'තව හෝඩුවාවක් බලමුද? මම ඊළඟ පියවර පැහැදිලි කරන්නම්.',
+    messageSinhala: 'ඊළඟ උදව්ව බලමු!',
     sampleTriggerContext: { consecutiveErrors: 2, highestHintLevel: 1, bktKnowledge: 0.32 },
   },
   {
@@ -286,7 +283,7 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     animation: 'idle',
     hintPolicy: 'None (Passive non-intrusive observation)',
     cooldownPolicy: 'Passive (No active intervention emitted)',
-    messageSinhala: 'ඔයාට පුළුවන්! හොඳට හිතලා බලන්න.',
+    messageSinhala: 'හෙමින් හිතලා බලමු!',
     sampleTriggerContext: { consecutiveErrors: 0, currentIdleTimeMs: 1200, bktKnowledge: 0.45 },
   },
 ];

@@ -55,7 +55,7 @@ export function useLearnerState({
       action: 'IDLE_OBSERVE',
       animation: 'idle',
       targetHintLevel: null,
-      messageSinhala: 'ඔයාට පුළුවන්! හොඳට හිතලා බලන්න.',
+      messageSinhala: 'හෙමින් හිතලා බලමු!',
       autoOpenHint: false
     },
     timestamp: new Date().toISOString()

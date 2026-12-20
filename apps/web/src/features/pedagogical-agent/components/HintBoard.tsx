@@ -21,8 +21,8 @@ interface StepMeta {
 
 const STEP_METADATA: Record<1 | 2 | 3 | 4, StepMeta> = {
   1: {
-    title: 'පොඩි හෝඩුවාවක්',
-    defaultDesc: 'ගැටලුවේ සංඛ්‍යා දෙස සන්සුන්ව බලමු!',
+    title: 'ඉලක්කම් බලමු',
+    defaultDesc: 'මේ ඉලක්කම් දෙක එකතු කරමු!',
     icon: '💡',
     color: '#F59E0B',
     lightColor: '#D97706',
@@ -30,8 +30,8 @@ const STEP_METADATA: Record<1 | 2 | 3 | 4, StepMeta> = {
     bgGlowLight: '#FFF7E3',
   },
   2: {
-    title: 'තිත් ගණන් කිරීම',
-    defaultDesc: 'තිත් ටික වමේ සිට දකුණට එකින් එක ගණන් කරමු!',
+    title: 'තිත් ගණිමු',
+    defaultDesc: 'තිත් ටික 1, 2, 3... ගණන් කරන්න!',
     icon: '🔵',
     color: '#0EA5E9',
     lightColor: '#0284C7',
@@ -39,8 +39,8 @@ const STEP_METADATA: Record<1 | 2 | 3 | 4, StepMeta> = {
     bgGlowLight: '#E0F2FE',
   },
   3: {
-    title: 'පියවරෙන් පියවර',
-    defaultDesc: 'පළමු අංකයේ සිට ඉදිරියට ගණන් කර පිළිතුර සොයමු!',
+    title: 'ලේසි පියවර',
+    defaultDesc: 'පළවෙනි අංකයේ සිට ඉදිරියට ගණිමු!',
     icon: '🪜',
     color: '#8B5CF6',
     lightColor: '#7C3AED',
@@ -48,8 +48,8 @@ const STEP_METADATA: Record<1 | 2 | 3 | 4, StepMeta> = {
     bgGlowLight: '#F3E8FF',
   },
   4: {
-    title: 'ගැටලුව විසඳන හැටි',
-    defaultDesc: 'මෙන්න විසඳන හැටි! සිතා බලා නිවැරදි කාඩ්පත තෝරන්න.',
+    title: 'හදන හැටි',
+    defaultDesc: 'මේ පියවර බලලා උත්තරේ තෝරන්න!',
     icon: '🎯',
     color: '#10B981',
     lightColor: '#059669',

@@ -38,10 +38,10 @@ const TEST_QUESTIONS: TestQuestion[] = [
     answer: 8,
     options: [6, 7, 8, 9],
     hints: {
-      1: 'හෝඩුවාව 1: 5 සිට ඉදිරියට පියවර 3ක් ගණන් කරන්න.',
-      2: 'හෝඩුවාව 2: ඇඟිලි 5කට තව ඇඟිලි 3ක් එකතු කර බලන්න.',
-      3: 'හෝඩුවාව 3: 5 න් පසු 6, 7, 8 ලෙස ගණන් කරමු!',
-      4: 'හෝඩුවාව 4: 5 + 3 හි නිවැරදි පිළිතුර 8 වේ!',
+      1: '5 යි 3 යි එකතු කරමු (+)!',
+      2: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
+      3: '5 න් පස්සේ තව පියවර 3ක් ගණිමු!',
+      4: '5 + 2 = 7 යි. තව 1ක් දැම්මම කීයද?',
     },
   },
   {
@@ -53,10 +53,10 @@ const TEST_QUESTIONS: TestQuestion[] = [
     answer: 9,
     options: [7, 8, 9, 10],
     hints: {
-      1: 'හෝඩුවාව 1: 4 + 4 කීයද කියා මුලින්ම සිතන්න.',
-      2: 'හෝඩුවාව 2: 4 + 4 = 8 නිසා, ඊට තව 1ක් එකතු කරන්න.',
-      3: 'හෝඩුවාව 3: 4 සිට ඉදිරියට ගණන් කරමු: 5, 6, 7, 8, 9!',
-      4: 'හෝඩුවාව 4: 4 + 5 හි නිවැරදි පිළිතුර 9 වේ!',
+      1: '4 යි 5 යි එකතු කරමු (+)!',
+      2: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
+      3: '4 + 4 = 8 යි. තව 1ක් ඉතිරියි!',
+      4: '8 ට තව 1ක් දැම්මම කීයද? තෝරන්න!',
     },
   },
   {
@@ -68,10 +68,10 @@ const TEST_QUESTIONS: TestQuestion[] = [
     answer: 13,
     options: [11, 12, 13, 14],
     hints: {
-      1: 'හෝඩුවාව 1: මුලින්ම 6 + 6 කීයද කියා මතක් කරගන්න.',
-      2: 'හෝඩුවාව 2: 6 + 6 = 12 කි. 7 යනු 6 ට වඩා 1ක් වැඩි නිසා 12 ට 1ක් එකතු කරන්න.',
-      3: 'හෝඩුවාව 3: නැතහොත් 6 + 4 = 10 හදාගෙන ඉතිරි 3 එකතු කරන්න (10 + 3).',
-      4: 'හෝඩුවාව 4: 12 + 1 = 13! නිවැරදි පිළිතුර 13 වේ.',
+      1: '6 යි 7 යි එකතු කරමු (+)!',
+      2: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
+      3: '6 + 6 = 12 යි. තව 1ක් ඉතිරියි!',
+      4: '12 ට තව 1ක් දැම්මම කීයද? තෝරන්න!',
     },
   },
   {
@@ -83,10 +83,10 @@ const TEST_QUESTIONS: TestQuestion[] = [
     answer: 11,
     options: [10, 11, 12, 13],
     hints: {
-      1: 'හෝඩුවාව 1: අත් දෙකේ ඇඟිලි 5 බැගින් එකතු කළ විට 10 කි.',
-      2: 'හෝඩුවාව 2: 6 යනු 5 + 1 වේ. එවිට (5 + 5) + 1 ලෙස ගත හැක.',
-      3: 'හෝඩුවාව 3: 10 ට 1ක් එකතු කළ විට 10 ට පසුව එන සංඛ්‍යාව ලැබේ.',
-      4: 'හෝඩුවාව 4: 5 + 6 හි නිවැරදි උත්තරය 11 වේ!',
+      1: '5 යි 6 යි එකතු කරමු (+)!',
+      2: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
+      3: '5 + 5 = 10 යි. තව 1ක් ඉතිරියි!',
+      4: '10 ට තව 1ක් දැම්මම කීයද? තෝරන්න!',
     },
   },
   {
@@ -98,10 +98,10 @@ const TEST_QUESTIONS: TestQuestion[] = [
     answer: 13,
     options: [12, 13, 14, 15],
     hints: {
-      1: 'හෝඩුවාව 1: 8 ට තව 2ක් එකතු කළ විට 10 ලැබේ.',
-      2: 'හෝඩුවාව 2: 5 යන සංඛ්‍යාව 2 සහ 3 ලෙස කොටස් දෙකකට වෙන් කරන්න.',
-      3: 'හෝඩුවාව 3: දැන් (8 + 2) + 3 = 10 + 3 ලෙස එකතු කරන්න.',
-      4: 'හෝඩුවාව 4: 10 + 3 = 13 වේ!',
+      1: '8 යි 5 යි එකතු කරමු (+)!',
+      2: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
+      3: '8 + 2 = 10 යි. තව 3ක් ඉතිරියි!',
+      4: '10 ට තව 3ක් දැම්මම කීයද? තෝරන්න!',
     },
   },
   {
@@ -113,10 +113,10 @@ const TEST_QUESTIONS: TestQuestion[] = [
     answer: 15,
     options: [13, 14, 15, 16],
     hints: {
-      1: 'හෝඩුවාව 1: 7 + 7 = 14 බව මතක් කරගන්න.',
-      2: 'හෝඩුවාව 2: 8 යනු 7 ට වඩා 1ක් වැඩි නිසා 14 ට 1ක් එකතු කරන්න.',
-      3: 'හෝඩුවාව 3: නැතහොත් 8 + 2 = 10 හදා ඉතිරි 5 එකතු කරන්න.',
-      4: 'හෝඩුවාව 4: නිවැරදි පිළිතුර 15 වේ!',
+      1: '7 යි 8 යි එකතු කරමු (+)!',
+      2: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
+      3: '7 + 7 = 14 යි. තව 1ක් ඉතිරියි!',
+      4: '14 ට තව 1ක් දැම්මම කීයද? තෝරන්න!',
     },
   },
   {
@@ -128,10 +128,10 @@ const TEST_QUESTIONS: TestQuestion[] = [
     answer: 13,
     options: [11, 12, 13, 14],
     hints: {
-      1: 'හෝඩුවාව 1: 9 ට 1ක් එකතු කර 10 සාදාගන්න.',
-      2: 'හෝඩුවාව 2: 4 න් 1ක් ගත් පසු ඉතිරි වන්නේ 3 කි.',
-      3: 'හෝඩුවාව 3: දැන් 10 සහ 3 එකතු කරන්න.',
-      4: 'හෝඩුවාව 4: 10 + 3 = 13 වේ!',
+      1: '9 යි 4 යි එකතු කරමු (+)!',
+      2: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
+      3: '9 + 1 = 10 යි. තව 3ක් ඉතිරියි!',
+      4: '10 ට තව 3ක් දැම්මම කීයද? තෝරන්න!',
     },
   },
   {
@@ -143,10 +143,10 @@ const TEST_QUESTIONS: TestQuestion[] = [
     answer: 16,
     options: [14, 15, 16, 18],
     hints: {
-      1: 'හෝඩුවාව 1: දෙවන 8 න් 2ක් ගෙන පළමු 8 ට එකතු කර 10 සාදන්න.',
-      2: 'හෝඩුවාව 2: 8 න් 2ක් ගත් විට ඉතිරි වන්නේ 6 කි.',
-      3: 'හෝඩුවාව 3: දැන් 10 ට 6ක් එකතු කරන්න.',
-      4: 'හෝඩුවාව 4: නිවැරදි පිළිතුර 16 වේ!',
+      1: '8 යි 8 යි එකතු කරමු (+)!',
+      2: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
+      3: '8 + 2 = 10 යි. තව 6ක් ඉතිරියි!',
+      4: '10 ට තව 6ක් දැම්මම කීයද? තෝරන්න!',
     },
   },
   {
@@ -158,10 +158,10 @@ const TEST_QUESTIONS: TestQuestion[] = [
     answer: 15,
     options: [14, 15, 16, 17],
     hints: {
-      1: 'හෝඩුවාව 1: 9 + 1 = 10 කි.',
-      2: 'හෝඩුවාව 2: 6 න් 1ක් අඩු කළ විට 5ක් ඉතිරි වේ.',
-      3: 'හෝඩුවාව 3: 10 සහ 5 එකතු කරන්න.',
-      4: 'හෝඩුවාව 4: 10 + 5 = 15 වේ!',
+      1: '9 යි 6 යි එකතු කරමු (+)!',
+      2: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
+      3: '9 + 1 = 10 යි. තව 5ක් ඉතිරියි!',
+      4: '10 ට තව 5ක් දැම්මම කීයද? තෝරන්න!',
     },
   },
   {
@@ -173,10 +173,10 @@ const TEST_QUESTIONS: TestQuestion[] = [
     answer: 17,
     options: [15, 16, 17, 18],
     hints: {
-      1: 'හෝඩුවාව 1: 9 ට 1ක් එකතු කළ විට 10 වේ.',
-      2: 'හෝඩුවාව 2: 8 න් 1ක් ගත් විට ඉතිරි වන්නේ 7 කි.',
-      3: 'හෝඩුවාව 3: දැන් 10 සහ 7 එකතු කරන්න.',
-      4: 'හෝඩුවාව 4: 10 + 7 = 17! ඔයා ප්‍රශ්න 10 ම සාර්ථකව අවසන් කළා!',
+      1: '9 යි 8 යි එකතු කරමු (+)!',
+      2: 'වමේ සිට තිත් ටික 1, 2, 3... ගණන් කරන්න!',
+      3: '9 + 1 = 10 යි. තව 7ක් ඉතිරියි!',
+      4: '10 ට තව 7ක් දැම්මම කීයද? තෝරන්න!',
     },
   },
 ];
@@ -340,32 +340,31 @@ export function AgentTestPage() {
     setRemainingTimeSec(QUESTION_TIME_LIMIT_SEC);
     resetHints();
     playAction('wave', {
-      message: 'අපි ප්‍රශ්න 10 මුලසිට නැවත පටන් ගමු!',
-      duration: 3,
+      message: 'මුල ඉඳන් කරමු!',
+      duration: 2.5,
     });
   };
 
   const handleHintRequest = (lvl: HintLevel) => {
     if (lvl === 0) return;
     logHint(lvl);
-    const hintText = question.hints[lvl as 1 | 2 | 3 | 4];
     const animMap = {
       1: 'smallHint',
       2: 'guidedHint',
       3: 'stepByStep',
       4: 'explain',
     } as const;
+    // Keep 3D agent head speech bubble ultra-short (ACTION_SPEECH_MAP) while HintBoard displays the visual hint
     playAction(animMap[lvl as 1 | 2 | 3 | 4], {
-      message: hintText,
-      duration: 4,
+      duration: 3.5,
     });
   };
 
   const activeHintBoardHints = {
-    1: { title: 'පොඩි හෝඩුවාවක්', description: question.hints[1] },
-    2: { title: 'මඟපෙන්වීම', description: question.hints[2] },
-    3: { title: 'පියවරෙන් පියවර', description: question.hints[3] },
-    4: { title: 'විසඳුම', description: question.hints[4] },
+    1: { title: 'ඉලක්කම් බලමු', description: question.hints[1] },
+    2: { title: 'තිත් ගණිමු', description: question.hints[2] },
+    3: { title: 'ලේසි පියවර', description: question.hints[3] },
+    4: { title: 'හදන හැටි', description: question.hints[4] },
   };
 
   // --- Real-time Simulator Test Triggers (For immediate researcher verification) ---
@@ -1063,7 +1062,7 @@ export function AgentTestPage() {
             ) : (
               <>
                 {/* Math Expression */}
-                <div style={{ padding: '10px 0' }}>
+                <div style={{ padding: '8px 0', textAlign: 'center' }}>
                   <span
                     style={{
                       fontSize: '3.2rem',
@@ -1075,10 +1074,83 @@ export function AgentTestPage() {
                     {question.num1} + {question.num2} ={' '}
                     {selectedOption !== null ? selectedOption : '?'}
                   </span>
-                  <p style={{ margin: '6px 0 0 0', fontSize: '0.92rem', color: '#94A3B8' }}>
-                    නිවැරදි පිළිතුර තෝරන්න (නිවැරදි පිළිතුර දුන් විට ස්වයංක්‍රීයව ඊළඟ ප්‍රශ්නයට
-                    යයි)
+                  <p style={{ margin: '4px 0 0 0', fontSize: '0.88rem', color: '#94A3B8' }}>
+                    නිවැරදි කාඩ්පත තෝරන්න!
                   </p>
+
+                  {/* Visual Numbered Counter Dots for Hint Level >= 2 (Concrete ADHD Visual Aid) */}
+                  {currentHintLevel >= 2 && (
+                    <div
+                      style={{
+                        marginTop: '10px',
+                        padding: '10px 14px',
+                        borderRadius: '16px',
+                        background: 'rgba(15, 23, 42, 0.72)',
+                        border: '1px dashed rgba(56, 189, 248, 0.45)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          {Array.from({ length: question.num1 }).map((_, i) => (
+                            <span
+                              key={`td1-${i}`}
+                              style={{
+                                width: '24px',
+                                height: '24px',
+                                borderRadius: '50%',
+                                background: '#0EA5E9',
+                                color: '#FFFFFF',
+                                fontSize: '0.72rem',
+                                fontWeight: 800,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                boxShadow: '0 2px 6px rgba(14, 165, 233, 0.4)',
+                              }}
+                            >
+                              {i + 1}
+                            </span>
+                          ))}
+                        </div>
+
+                        <span style={{ fontSize: '1.2rem', fontWeight: 900, color: '#38BDF8' }}>+</span>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          {Array.from({ length: question.num2 }).map((_, i) => {
+                            const numLabel = question.num1 + i + 1;
+                            return (
+                              <span
+                                key={`td2-${i}`}
+                                style={{
+                                  width: '24px',
+                                  height: '24px',
+                                  borderRadius: '50%',
+                                  background: '#10B981',
+                                  color: '#FFFFFF',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 800,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  boxShadow: '0 2px 6px rgba(16, 185, 129, 0.4)',
+                                }}
+                              >
+                                {numLabel}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#7DD3FC' }}>
+                        👉 1, 2, 3... තිත් එකින් එක ගණන් කරන්න!
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Answer Options Grid */}
@@ -1148,9 +1220,9 @@ export function AgentTestPage() {
                     <span>
                       {feedback === 'correct'
                         ? currentQuestionIdx < TEST_QUESTIONS.length - 1
-                          ? 'නියමයි! පිළිතුර නිවැරදියි! ඊළඟ ප්‍රශ්නයට යමින්...'
-                          : 'නියමයි! ප්‍රශ්න 10 ම සාර්ථකයි!'
-                        : 'පිළිතුර වැරදියි. දකුණු පසින් හෝඩුවාවක් ගන්න හෝ නැවත උත්සාහ කරන්න!'}
+                          ? 'ෂා! හරියටම හරි!'
+                          : 'ෂා! ප්‍රශ්න 10 ම ඉවරයි!'
+                        : 'කමක් නෑ, ආයෙත් බලමු! 💡 උදව් ගන්න පුළුවන්.'}
                     </span>
                   </div>
                 )}

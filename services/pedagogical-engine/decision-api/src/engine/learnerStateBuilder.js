@@ -504,7 +504,7 @@ function generatePedagogicalRecommendation(cognitiveState, context) {
         action: 'GENTLE_PROMPT',
         animation: 'wave',
         targetHintLevel: 1,
-        messageSinhala: 'අපි ඊළඟ පියවර කරමුද? මම ඔයාට උදව් කරන්න ලෑස්තියි!',
+        messageSinhala: 'අපි ගාණ හදමුද?',
         reason: 'Student idle time exceeded threshold; refocus attention gently.'
       };
 
@@ -513,7 +513,7 @@ function generatePedagogicalRecommendation(cognitiveState, context) {
         action: 'OFFER_ASSISTANCE',
         animation: 'thinking',
         targetHintLevel: Math.min(4, (context.highestHintLevel || 0) + 1),
-        messageSinhala: 'කලබල වෙන්න එපා! අපි එකට එකතු වෙලා මේක විසඳමු.',
+        messageSinhala: 'හෙමින් බලමු, මම උදව් කරන්නම්!',
         reason: 'Repeated errors detected; mitigate frustration with proactive scaffolding.'
       };
 
@@ -522,7 +522,7 @@ function generatePedagogicalRecommendation(cognitiveState, context) {
         action: 'ENCOURAGE_PAUSE',
         animation: 'idle',
         targetHintLevel: 1,
-        messageSinhala: 'හොඳට ප්‍රශ්නය කියවලා, පොඩ්ඩක් හිතලා උත්තරය තෝරමු.',
+        messageSinhala: 'පොඩ්ඩක් ඉන්න, හෙමින් බලමු!',
         reason: 'Rapid incorrect responses detected; encourage deliberate reflection.'
       };
 
@@ -531,7 +531,7 @@ function generatePedagogicalRecommendation(cognitiveState, context) {
         action: 'PRAISE_EFFORT',
         animation: 'clap',
         targetHintLevel: null,
-        messageSinhala: 'නියමයි! ඔයාගේ උත්සාහය ඉතාම අගෙයි, දිගටම කරගෙන යන්න!',
+        messageSinhala: 'හරි හොඳයි! දිගටම කරමු!',
         reason: 'Student shows high persistence despite mistakes; reinforce self-efficacy.'
       };
 
@@ -540,7 +540,7 @@ function generatePedagogicalRecommendation(cognitiveState, context) {
         action: 'CELEBRATE',
         animation: 'celebrate',
         targetHintLevel: null,
-        messageSinhala: 'විශිෂ්ටයි! ඔයා ගණන් හරිම ඉක්මනට සහ නිවැරදිව හදනවා!',
+        messageSinhala: 'ෂා! ඔයා සුපිරියි!',
         reason: 'High accuracy and steady attention; reinforce mastery.'
       };
 
@@ -549,7 +549,7 @@ function generatePedagogicalRecommendation(cognitiveState, context) {
         action: 'IDLE_OBSERVE',
         animation: 'idle',
         targetHintLevel: null,
-        messageSinhala: 'ඔයාට පුළුවන්! හොඳට හිතලා බලන්න.',
+        messageSinhala: 'හෙමින් හිතලා බලමු!',
         reason: 'Baseline balanced state; passive encouragement.'
       };
   }
@@ -601,7 +601,7 @@ function createDefaultLearnerState() {
       action: 'IDLE_OBSERVE',
       animation: 'idle',
       targetHintLevel: null,
-      messageSinhala: 'අපි ගණන් හදමු! මම ඔයාට උදව් කරන්නම්.',
+      messageSinhala: 'හායි! ගණන් හදමු!',
       reason: 'Initial session baseline.'
     }
   };

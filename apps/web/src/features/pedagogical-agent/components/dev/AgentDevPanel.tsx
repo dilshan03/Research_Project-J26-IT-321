@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAgentStore } from '../../store/useAgentStore';
+import { VOICE_PROFILE_LIST, type VoiceProfileId } from '../../engine/voiceEngine';
 import type { AgentActionName, AgentId, GameEvent } from '../../types/agent.types';
 import { GAME_EVENT_MAP } from '../../mapping/gameEventMapping';
 
@@ -10,8 +11,11 @@ export function AgentDevPanel() {
   const stopAction = useAgentStore((state) => state.stopAction);
   const activeAgentId = useAgentStore((state) => state.activeAgentId);
   const setAgent = useAgentStore((state) => state.setAgent);
+  const voiceProfile = useAgentStore((state) => state.voiceProfile);
+  const setVoiceProfile = useAgentStore((state) => state.setVoiceProfile);
 
   const [activeTab, setActiveTab] = useState<'gameEvents' | 'rawActions'>('gameEvents');
+  const [customSinhalaText, setCustomSinhalaText] = useState<string>('ආයුබෝවන්! 4 + 5 කීයද බලමු!');
 
   const actionList: { id: AgentActionName; label: string }[] = [
     { id: 'idle', label: 'Idle' },
@@ -51,7 +55,7 @@ export function AgentDevPanel() {
       </p>
 
       {/* Agent Selector */}
-      <div style={{ marginBottom: '14px' }}>
+      <div style={{ marginBottom: '12px' }}>
         <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.8em', color: '#ccc', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
           Active Agent
         </label>
@@ -63,6 +67,87 @@ export function AgentDevPanel() {
           <option value="greenbot">Greenbot</option>
           <option value="blinkybot">BlinkyBot</option>
         </select>
+      </div>
+
+      {/* Live Sinhala Voice Profile & Dynamic Speech Tester */}
+      <div
+        style={{
+          marginBottom: '14px',
+          padding: '10px',
+          borderRadius: '8px',
+          background: '#1e293b',
+          border: '1px solid #38bdf844',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px',
+        }}
+      >
+        <div style={{ fontSize: '0.78em', fontWeight: 800, color: '#38bdf8', textTransform: 'uppercase' }}>
+          🎤 Live Sinhala TTS &amp; Voice Changer
+        </div>
+
+        <select
+          value={voiceProfile}
+          onChange={(e) => setVoiceProfile(e.target.value as VoiceProfileId, true)}
+          style={{
+            width: '100%',
+            padding: '7px 9px',
+            background: '#0f172a',
+            color: '#f8fafc',
+            border: '1px solid #334155',
+            borderRadius: '6px',
+            fontSize: '0.85em',
+            fontWeight: 700,
+          }}
+        >
+          {VOICE_PROFILE_LIST.map((vp) => (
+            <option key={vp.id} value={vp.id}>
+              {vp.emoji} {vp.labelSi} ({vp.labelEn})
+            </option>
+          ))}
+        </select>
+
+        <input
+          type="text"
+          value={customSinhalaText}
+          onChange={(e) => setCustomSinhalaText(e.target.value)}
+          placeholder="ඕනෑම සිංහල වාක්‍යයක් මෙහි ලියන්න..."
+          style={{
+            width: '100%',
+            padding: '7px 9px',
+            background: '#0f172a',
+            color: '#ffffff',
+            border: '1px solid #334155',
+            borderRadius: '6px',
+            fontSize: '0.85em',
+            boxSizing: 'border-box',
+          }}
+        />
+
+        <button
+          type="button"
+          onClick={() => {
+            if (!customSinhalaText.trim()) return;
+            playAction('explain', {
+              message: customSinhalaText.trim(),
+              spokenText: customSinhalaText.trim(),
+              duration: 3.8,
+            });
+          }}
+          style={{
+            width: '100%',
+            padding: '7px 10px',
+            background: '#0284c7',
+            color: '#ffffff',
+            border: 'none',
+            borderRadius: '6px',
+            fontSize: '0.82em',
+            fontWeight: 800,
+            cursor: 'pointer',
+          }}
+        >
+          🔊 Speak Live Now
+        </button>
       </div>
 
       {/* Current State Pill */}

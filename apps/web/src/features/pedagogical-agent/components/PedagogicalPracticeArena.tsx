@@ -488,6 +488,7 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
   const { playAction, onGameEvent, resetHints } = usePedagogicalAgent();
   const currentHintLevel = useAgentStore((state) => state.currentHintLevel);
   const requestNextHint = useAgentStore((state) => state.requestNextHint);
+  const speakNumber = useAgentStore((state) => state.speakNumber);
 
   const [internalGameActive, setInternalGameActive] = useState<boolean>(false);
   const isSessionPlaying = isGameActive !== undefined ? isGameActive : internalGameActive;
@@ -700,6 +701,7 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
     setExplanationActive(false);
     logHint(level);
 
+    const hintData = activeQuestion.hints[level as 1 | 2 | 3 | 4];
     const animMap = {
       1: 'smallHint',
       2: 'guidedHint',
@@ -707,9 +709,10 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
       4: 'explain',
     } as const;
 
-    // Keep 3D agent head speech bubble ultra-short (ACTION_SPEECH_MAP) while HintBoard displays the visual hint
+    // Head speech bubble stays ultra-short via ACTION_SPEECH_MAP, while Sinhala Voice speaks the exact hint!
     playAction(animMap[level as 1 | 2 | 3 | 4], {
       duration: 3.5,
+      spokenText: hintData.si,
     });
   };
 
@@ -975,14 +978,16 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
                         </span>
                         <div className="flex items-center gap-1.5">
                           {Array.from({ length: activeQuestion.num1 }).map((_, i) => (
-                            <span
+                            <button
+                              type="button"
                               key={`dot1-${i}`}
-                              className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-sky-500 text-white text-[11px] font-extrabold flex items-center justify-center shadow-xs transition-transform hover:scale-110 select-none animate-bounce"
+                              onClick={() => speakNumber(i + 1)}
+                              className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-sky-500 hover:bg-sky-600 active:scale-125 text-white text-xs font-extrabold flex items-center justify-center shadow-xs transition-transform hover:scale-115 cursor-pointer select-none animate-bounce"
                               style={{ animationDelay: `${i * 70}ms`, animationDuration: '1.2s' }}
-                              title={`තිත ${i + 1}`}
+                              title={`තිත ${i + 1} (හඬින් අසන්න ඔබන්න)`}
                             >
                               {i + 1}
-                            </span>
+                            </button>
                           ))}
                         </div>
                       </div>
@@ -999,14 +1004,16 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
                           {Array.from({ length: activeQuestion.num2 }).map((_, i) => {
                             const totalCountIndex = activeQuestion.num1 + i + 1;
                             return (
-                              <span
+                              <button
+                                type="button"
                                 key={`dot2-${i}`}
-                                className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-500 text-white text-[11px] font-extrabold flex items-center justify-center shadow-xs transition-transform hover:scale-110 select-none animate-bounce"
+                                onClick={() => speakNumber(totalCountIndex)}
+                                className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-emerald-500 hover:bg-emerald-600 active:scale-125 text-white text-xs font-extrabold flex items-center justify-center shadow-xs transition-transform hover:scale-115 cursor-pointer select-none animate-bounce"
                                 style={{ animationDelay: `${(activeQuestion.num1 + i) * 70}ms`, animationDuration: '1.2s' }}
-                                title={`තිත ${totalCountIndex}`}
+                                title={`තිත ${totalCountIndex} (හඬින් අසන්න ඔබන්න)`}
                               >
                                 {totalCountIndex}
-                              </span>
+                              </button>
                             );
                           })}
                         </div>
@@ -1015,8 +1022,8 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
 
                     {/* Simple Guidance text for child */}
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-mq-primary-dark bg-sky-50 px-3.5 py-1 rounded-full border border-sky-200">
-                      <span>👉</span>
-                      <span>1, 2, 3... තිත් එකින් එක ගණන් කරන්න!</span>
+                      <span>🔊</span>
+                      <span>1, 2, 3... තිත් උඩ ඔබමින් හඬින් ගණන් කරන්න!</span>
                     </div>
                   </div>
                 )}

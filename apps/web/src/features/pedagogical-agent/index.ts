@@ -15,5 +15,15 @@ export { useAgentStore } from './store/useAgentStore';
 export { GAME_EVENT_MAP, mapGameEvent } from './mapping/gameEventMapping';
 export { ACTION_SPEECH_MAP } from './dialogue/actionSpeechMap';
 export { FORMAL_FSM_RULES, FORMAL_FSM_STATES, evaluateClientFallbackFSM } from './engine/fsmRuleCatalogue';
+export {
+  speakSinhala,
+  speakSinhalaNumber,
+  replayLastSinhalaVoice,
+  stopActiveSinhalaVoice,
+  normalizeSinhalaMathSpeech,
+  VOICE_PROFILES,
+  VOICE_PROFILE_LIST,
+  type VoiceProfileId,
+} from './engine/voiceEngine';
 export type * from './types/agent.types';
 export type * from './types/telemetry.types';

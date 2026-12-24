@@ -67,6 +67,7 @@ export const HintBoard: React.FC<HintBoardProps> = ({
   const currentHintLevel = useAgentStore((state) => state.currentHintLevel);
   const requestNextHint = useAgentStore((state) => state.requestNextHint);
   const resetHints = useAgentStore((state) => state.resetHints);
+  const speakText = useAgentStore((state) => state.speakText);
 
   const isLight = theme === 'light';
 
@@ -229,18 +230,42 @@ export const HintBoard: React.FC<HintBoardProps> = ({
           </div>
         ) : (
           <>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '1.1rem' }}>{activeMeta?.icon}</span>
-              <span
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '1.1rem' }}>{activeMeta?.icon}</span>
+                <span
+                  style={{
+                    fontSize: '0.92rem',
+                    fontWeight: 800,
+                    color: isLight ? activeMeta?.lightColor : activeMeta?.color,
+                    fontFamily: "'Noto Sans Sinhala', 'Lexend', sans-serif",
+                  }}
+                >
+                  {activeTitle}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => speakText(activeDesc)}
                 style={{
-                  fontSize: '0.92rem',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  fontSize: '0.7rem',
                   fontWeight: 800,
-                  color: isLight ? activeMeta?.lightColor : activeMeta?.color,
-                  fontFamily: "'Noto Sans Sinhala', 'Lexend', sans-serif",
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: isLight ? '#FFFFFF' : 'rgba(255, 255, 255, 0.1)',
+                  color: isLight ? '#0369A1' : '#7DD3FC',
+                  border: isLight ? '1px solid #BAE6FD' : '1px solid rgba(56, 189, 248, 0.35)',
                 }}
+                title="මෙම උදව්ව හඬින් අසන්න"
               >
-                {activeTitle}
-              </span>
+                <span>🔊</span>
+                <span>අසන්න</span>
+              </button>
             </div>
             <p
               style={{

@@ -81,6 +81,8 @@ export interface AgentActionOptions {
   loop?: boolean;
   intensity?: number;
   playSound?: boolean;
+  speakVoice?: boolean;
+  spokenText?: string;
   message?: string;
   secondaryMessage?: string;
 }

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AgentAvatar } from './AgentAvatar';
 import { HintBoard, type HintBoardProps } from './HintBoard';
 import { useAgentStore } from '../store/useAgentStore';
+import { VOICE_PROFILE_LIST, type VoiceProfileId } from '../engine/voiceEngine';
 import type { AgentId, HintLevel } from '../types/agent.types';
 
 export interface PedagogicalCompanionProps {
@@ -41,6 +42,12 @@ export const PedagogicalCompanion: React.FC<PedagogicalCompanionProps> = ({
 
   const currentHintLevel = useAgentStore((state) => state.currentHintLevel);
   const requestNextHint = useAgentStore((state) => state.requestNextHint);
+  const isVoiceMuted = useAgentStore((state) => state.isVoiceMuted);
+  const isSpeaking = useAgentStore((state) => state.isSpeaking);
+  const voiceProfile = useAgentStore((state) => state.voiceProfile);
+  const toggleVoiceMute = useAgentStore((state) => state.toggleVoiceMute);
+  const setVoiceProfile = useAgentStore((state) => state.setVoiceProfile);
+  const replayVoice = useAgentStore((state) => state.replayVoice);
   const [isHintsExpanded, setIsHintsExpanded] = useState<boolean>(currentHintLevel > 0);
 
   // Once a hint is requested or active, ensure the hints board stays open without auto-collapsing
@@ -94,22 +101,146 @@ export const PedagogicalCompanion: React.FC<PedagogicalCompanionProps> = ({
         ...style,
       }}
     >
-      {/* Top Support Header with Close Action */}
-      <div className="flex items-center justify-between pb-2 border-b border-mq-border/50">
-        <div className="flex items-center gap-1.5 text-xs font-black text-mq-primary">
+      {/* Top Support Header with Voice Replay, Mute Toggle & Close Action */}
+      <div
+        className="flex items-center justify-between pb-2"
+        style={{
+          borderBottom: isLight ? '1px solid rgba(214, 228, 237, 0.8)' : '1px solid rgba(255, 255, 255, 0.1)',
+        }}
+      >
+        <div className="flex items-center gap-1.5 text-xs font-black" style={{ color: isLight ? '#275F88' : '#38BDF8' }}>
           <span className="text-base">🤖</span>
           <span>MathBot</span>
+          {isSpeaking && !isVoiceMuted && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+                padding: '1px 7px',
+                borderRadius: '999px',
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                background: isLight ? '#DCFCE7' : 'rgba(16, 185, 129, 0.22)',
+                color: isLight ? '#15803D' : '#34D399',
+                border: isLight ? '1px solid #86EFAC' : '1px solid rgba(52, 211, 153, 0.45)',
+              }}
+            >
+              <span>🔊</span>
+              <span>කතා කරයි...</span>
+            </span>
+          )}
         </div>
-        {onClose && (
+
+        <div className="flex items-center gap-1">
+          {/* Voice Character Changer Dropdown (Female Teacher / Kid / Robot / Male Teacher) */}
+          <select
+            value={voiceProfile}
+            onChange={(e) => {
+              e.stopPropagation();
+              setVoiceProfile(e.target.value as VoiceProfileId, true);
+            }}
+            onClick={(e) => e.stopPropagation()}
+            title="කටහඬ තෝරන්න (Change Sinhala Voice Character)"
+            style={{
+              padding: '2px 5px',
+              borderRadius: '8px',
+              fontSize: '0.68rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              background: isLight ? '#F1F5F9' : 'rgba(30, 41, 59, 0.9)',
+              color: isLight ? '#0F172A' : '#E2E8F0',
+              border: isLight ? '1px solid #CBD5E1' : '1px solid rgba(148, 163, 184, 0.35)',
+              outline: 'none',
+            }}
+          >
+            {VOICE_PROFILE_LIST.map((vp) => (
+              <option key={vp.id} value={vp.id}>
+                {vp.emoji} {vp.labelSi}
+              </option>
+            ))}
+          </select>
+
+          {/* Replay Last Voice Button (ADHD Attention Lapse Recovery) */}
           <button
             type="button"
-            onClick={onClose}
-            className="text-xs font-bold text-mq-text-muted hover:text-mq-text px-2 py-0.5 rounded-lg hover:bg-mq-surface-soft transition cursor-pointer flex items-center gap-1 border border-transparent hover:border-mq-border/50"
-            title="සඟවන්න"
+            onClick={(e) => {
+              e.stopPropagation();
+              replayVoice();
+            }}
+            style={{
+              padding: '3px 7px',
+              borderRadius: '8px',
+              fontSize: '0.68rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+              background: isLight ? '#E0F2FE' : 'rgba(56, 189, 248, 0.16)',
+              color: isLight ? '#0369A1' : '#7DD3FC',
+              border: isLight ? '1px solid #BAE6FD' : '1px solid rgba(56, 189, 248, 0.35)',
+            }}
+            title="නැවත අසන්න (Replay Sinhala Voice)"
           >
-            <span>✕</span>
+            <span>🔁</span>
+            <span>නැවත</span>
           </button>
-        )}
+
+          {/* Mute / Unmute Sinhala Voice Toggle */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleVoiceMute();
+            }}
+            style={{
+              padding: '3px 8px',
+              borderRadius: '8px',
+              fontSize: '0.72rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: isVoiceMuted
+                ? isLight
+                  ? '#FEE2E2'
+                  : 'rgba(239, 68, 68, 0.2)'
+                : isLight
+                ? '#ECFDF5'
+                : 'rgba(16, 185, 129, 0.18)',
+              color: isVoiceMuted
+                ? isLight
+                  ? '#B91C1C'
+                  : '#FCA5A5'
+                : isLight
+                ? '#047857'
+                : '#34D399',
+              border: isVoiceMuted
+                ? isLight
+                  ? '1px solid #FECACA'
+                  : '1px solid rgba(239, 68, 68, 0.4)'
+                : isLight
+                ? '1px solid #A7F3D0'
+                : '1px solid rgba(16, 185, 129, 0.4)',
+            }}
+            title={isVoiceMuted ? 'හඬ ක්‍රියාත්මක කරන්න (Unmute Voice)' : 'හඬ නිහඬ කරන්න (Mute Voice)'}
+          >
+            <span>{isVoiceMuted ? '🔇' : '🔊'}</span>
+          </button>
+
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-xs font-bold text-mq-text-muted hover:text-mq-text px-2 py-0.5 rounded-lg hover:bg-mq-surface-soft transition cursor-pointer flex items-center gap-1 border border-transparent hover:border-mq-border/50"
+              title="සඟවන්න"
+            >
+              <span>✕</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 3D Agent Avatar Container - Interactive Tap to Reveal Hints */}

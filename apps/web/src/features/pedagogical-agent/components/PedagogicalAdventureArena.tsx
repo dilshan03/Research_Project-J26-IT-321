@@ -534,9 +534,12 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
       4: 'explain',
     };
 
-    // Keep speech bubble ultra-short via ACTION_SPEECH_MAP; HintBoard displays the visual hint
+    const hintObj = stepHints[level as keyof typeof stepHints];
+    // Keep speech bubble ultra-short via ACTION_SPEECH_MAP; speak the actual Sinhala hint aloud!
     useAgentStore.getState().playAction(actionMap[level] || 'smallHint', {
       duration: 3.5,
+      spokenText: lang === 'si' ? hintObj?.description : undefined,
+      speakVoice: lang === 'si',
     });
   };
 

@@ -1,4 +1,5 @@
 import fs from 'fs';
+import https from 'https';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
@@ -509,6 +510,73 @@ export function getFSMRules(req, res) {
       success: false,
       error: error.message
     });
+  }
+}
+
+// In-memory LRU cache for live synthesized Sinhala TTS buffers (zero disk bloat)
+const ttsAudioMemoryCache = new Map();
+const MAX_TTS_CACHE_ITEMS = 160;
+
+/**
+ * GET /api/telemetry/tts/sinhala?text=...
+ * Synthesizes ANY Sinhala phrase dynamically on the fly and streams audio/mpeg
+ * back to the browser Web Audio API (no pre-generated static MP3 files required).
+ */
+export function streamLiveSinhalaTTS(req, res) {
+  try {
+    const rawText = String(req.query.text || '').trim().slice(0, 220);
+    if (!rawText) {
+      return res.status(400).json({ success: false, error: 'Missing required query parameter: text' });
+    }
+
+    if (ttsAudioMemoryCache.has(rawText)) {
+      const cachedBuf = ttsAudioMemoryCache.get(rawText);
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      return res.send(cachedBuf);
+    }
+
+    const ttsUrl =
+      'https://translate.google.com/translate_tts?ie=UTF-8&tl=si&client=tw-ob&q=' +
+      encodeURIComponent(rawText);
+
+    https
+      .get(
+        ttsUrl,
+        {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          }
+        },
+        (upstream) => {
+          if (upstream.statusCode !== 200) {
+            upstream.resume();
+            return res
+              .status(502)
+              .json({ success: false, error: `Upstream TTS returned HTTP ${upstream.statusCode}` });
+          }
+
+          const chunks = [];
+          upstream.on('data', (chunk) => chunks.push(chunk));
+          upstream.on('end', () => {
+            const audioBuffer = Buffer.concat(chunks);
+            if (ttsAudioMemoryCache.size >= MAX_TTS_CACHE_ITEMS) {
+              const oldestKey = ttsAudioMemoryCache.keys().next().value;
+              ttsAudioMemoryCache.delete(oldestKey);
+            }
+            ttsAudioMemoryCache.set(rawText, audioBuffer);
+
+            res.setHeader('Content-Type', 'audio/mpeg');
+            res.setHeader('Cache-Control', 'public, max-age=86400');
+            res.send(audioBuffer);
+          });
+        }
+      )
+      .on('error', (err) => {
+        return res.status(502).json({ success: false, error: err.message });
+      });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
   }
 }
 

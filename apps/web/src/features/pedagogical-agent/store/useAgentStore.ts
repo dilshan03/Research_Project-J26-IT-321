@@ -2,22 +2,37 @@ import { create } from 'zustand';
 import type { AgentActionName, AgentActionOptions, AgentId, GameEvent, HintLevel } from '../types/agent.types';
 import { getAgentConfig } from '../agents/registry';
 import { playAgentSound } from '../engine/soundEngine';
+import {
+  getInitialVoiceMuted,
+  getInitialVoiceProfile,
+  persistVoiceMuted,
+  persistVoiceProfile,
+  replayLastSinhalaVoice,
+  speakSinhala,
+  speakSinhalaNumber,
+  stopActiveSinhalaVoice,
+  subscribeVoiceSpeaking,
+  type VoiceProfileId,
+} from '../engine/voiceEngine';
+import { ACTION_SPEECH_MAP } from '../dialogue/actionSpeechMap';
 import { mapGameEvent } from '../mapping/gameEventMapping';
 
 export const DEFAULT_ACTION_DURATIONS: Partial<Record<AgentActionName, number>> = {
-  wave: 2.0,
-  smallHint: 2.5,
-  guidedHint: 3.0,
+  wave: 2.4,
+  smallHint: 2.8,
+  guidedHint: 3.2,
   stepByStep: 3.6,
   explain: 4.5,
-  pointLeft: 1.5,
-  pointRight: 1.5,
+  pointLeft: 1.8,
+  pointRight: 1.8,
   thinking: 3.0,
-  correctCelebrate: 2.5,
-  tryAgain: 2.0,
+  correctCelebrate: 2.8,
+  tryAgain: 2.4,
   encourage: 2.5,
-  clap: 2.5
+  clap: 2.6,
 };
+
+let pendingVoiceTimer: ReturnType<typeof setTimeout> | null = null;
 
 interface AgentState {
   currentAction: AgentActionName;
@@ -25,12 +40,21 @@ interface AgentState {
   activeAgentId: AgentId;
   actionInstanceId: number; // Incremented on every playAction to reset timers & prevent race conditions
   currentHintLevel: HintLevel;
+  isVoiceMuted: boolean;
+  isSpeaking: boolean;
+  voiceProfile: VoiceProfileId;
   playAction: (actionName: AgentActionName, options?: AgentActionOptions) => void;
   triggerGameEvent: (event: GameEvent, customDuration?: number) => void;
   requestNextHint: () => HintLevel;
   resetHints: () => void;
   stopAction: () => void;
   setAgent: (agentId: AgentId) => void;
+  toggleVoiceMute: () => void;
+  setVoiceMuted: (muted: boolean) => void;
+  setVoiceProfile: (profile: VoiceProfileId, playPreview?: boolean) => void;
+  replayVoice: () => void;
+  speakText: (text: string) => void;
+  speakNumber: (num: number) => void;
 }
 
 export const useAgentStore = create<AgentState>((set, get) => ({
@@ -39,25 +63,53 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   activeAgentId: 'greenbot',
   actionInstanceId: 0,
   currentHintLevel: 0,
+  isVoiceMuted: getInitialVoiceMuted(),
+  isSpeaking: false,
+  voiceProfile: getInitialVoiceProfile(),
 
   playAction: (actionName: AgentActionName, options: AgentActionOptions = {}) => {
     const nextInstanceId = get().actionInstanceId + 1;
     const defaultDuration = actionName === 'idle' ? undefined : DEFAULT_ACTION_DURATIONS[actionName];
     const duration = options.loop ? undefined : (options.duration ?? defaultDuration);
+    const muted = get().isVoiceMuted;
 
     set({
       currentAction: actionName,
       actionOptions: {
         ...options,
-        duration
+        duration,
       },
-      actionInstanceId: nextInstanceId
+      actionInstanceId: nextInstanceId,
     });
 
-    // Play synchronized sound unless explicitly disabled
-    if (options.playSound !== false) {
+    // Play synchronized chime sound unless muted or explicitly disabled
+    if (options.playSound !== false && !muted) {
       const config = getAgentConfig(get().activeAgentId);
       playAgentSound(actionName, config);
+    }
+
+    // Cancel any queued voice from earlier in the same synchronous tick (e.g. requestNextHint -> onHintRequest)
+    if (pendingVoiceTimer) {
+      clearTimeout(pendingVoiceTimer);
+      pendingVoiceTimer = null;
+    }
+
+    if (actionName === 'idle') {
+      return;
+    }
+
+    if (options.speakVoice !== false && !muted) {
+      const textToSpeak =
+        options.spokenText || options.message || ACTION_SPEECH_MAP[actionName]?.sinhala;
+      pendingVoiceTimer = setTimeout(() => {
+        pendingVoiceTimer = null;
+        speakSinhala({
+          text: textToSpeak,
+          actionName,
+          muted: get().isVoiceMuted,
+          voiceProfile: get().voiceProfile,
+        });
+      }, 65);
     }
   },
 
@@ -69,7 +121,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
 
   requestNextHint: () => {
     const current = get().currentHintLevel;
-    const nextLevel = (Math.min(current + 1, 4)) as HintLevel;
+    const nextLevel = Math.min(current + 1, 4) as HintLevel;
     set({ currentHintLevel: nextLevel });
 
     const hintEvent: GameEvent = `HINT_LEVEL_${nextLevel}` as GameEvent;
@@ -82,14 +134,59 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   },
 
   stopAction: () => {
+    stopActiveSinhalaVoice();
     set({
       currentAction: 'idle',
       actionOptions: {},
-      actionInstanceId: get().actionInstanceId + 1
+      actionInstanceId: get().actionInstanceId + 1,
     });
   },
 
   setAgent: (agentId: AgentId) => {
     set({ activeAgentId: agentId });
-  }
+  },
+
+  toggleVoiceMute: () => {
+    const nextMuted = !get().isVoiceMuted;
+    persistVoiceMuted(nextMuted);
+    set({ isVoiceMuted: nextMuted });
+  },
+
+  setVoiceMuted: (muted: boolean) => {
+    persistVoiceMuted(muted);
+    set({ isVoiceMuted: muted });
+  },
+
+  setVoiceProfile: (profile: VoiceProfileId, playPreview = true) => {
+    persistVoiceProfile(profile);
+    set({ voiceProfile: profile });
+    if (playPreview && !get().isVoiceMuted) {
+      replayLastSinhalaVoice(false, profile);
+    }
+  },
+
+  replayVoice: () => {
+    if (get().isVoiceMuted) {
+      persistVoiceMuted(false);
+      set({ isVoiceMuted: false });
+    }
+    replayLastSinhalaVoice(false, get().voiceProfile);
+  },
+
+  speakText: (text: string) => {
+    speakSinhala({
+      text,
+      muted: get().isVoiceMuted,
+      voiceProfile: get().voiceProfile,
+    });
+  },
+
+  speakNumber: (num: number) => {
+    speakSinhalaNumber(num, get().isVoiceMuted, get().voiceProfile);
+  },
 }));
+
+// Keep store `isSpeaking` synced with Web Audio / SpeechSynthesis lifecycle
+subscribeVoiceSpeaking((speaking) => {
+  useAgentStore.setState({ isSpeaking: speaking });
+});

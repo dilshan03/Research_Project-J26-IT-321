@@ -9,7 +9,8 @@ import {
   evaluateFSMDecision,
   getFSMRules,
   upsertStudentProgress,
-  getStudentProgress
+  getStudentProgress,
+  streamLiveSinhalaTTS
 } from '../controllers/telemetryController.js';
 
 const router = Router();
@@ -43,5 +44,8 @@ router.post('/fsm/evaluate', evaluateFSMDecision);
 
 // Query catalog of all declarative FSM pedagogical rules
 router.get('/fsm/rules', getFSMRules);
+
+// Stream live on-the-fly Sinhala TTS audio (no static MP3 files required)
+router.get('/tts/sinhala', streamLiveSinhalaTTS);
 
 export default router;

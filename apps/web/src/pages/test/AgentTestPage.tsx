@@ -186,6 +186,7 @@ const QUESTION_TIME_LIMIT_SEC = 30;
 export function AgentTestPage() {
   const { playAction, onGameEvent, resetHints } = usePedagogicalAgent();
   const currentHintLevel = useAgentStore((state) => state.currentHintLevel);
+  const speakNumber = useAgentStore((state) => state.speakNumber);
 
   // 10-Question Progression State
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState<number>(0);
@@ -348,15 +349,17 @@ export function AgentTestPage() {
   const handleHintRequest = (lvl: HintLevel) => {
     if (lvl === 0) return;
     logHint(lvl);
+    const hintText = question.hints[lvl as 1 | 2 | 3 | 4];
     const animMap = {
       1: 'smallHint',
       2: 'guidedHint',
       3: 'stepByStep',
       4: 'explain',
     } as const;
-    // Keep 3D agent head speech bubble ultra-short (ACTION_SPEECH_MAP) while HintBoard displays the visual hint
+    // Head speech bubble stays ultra-short (ACTION_SPEECH_MAP), while Sinhala Voice speaks the exact hint aloud!
     playAction(animMap[lvl as 1 | 2 | 3 | 4], {
       duration: 3.5,
+      spokenText: hintText,
     });
   };
 
@@ -1096,24 +1099,29 @@ export function AgentTestPage() {
                       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                           {Array.from({ length: question.num1 }).map((_, i) => (
-                            <span
+                            <button
+                              type="button"
                               key={`td1-${i}`}
+                              onClick={() => speakNumber(i + 1)}
+                              title={`තිත ${i + 1} (හඬින් අසන්න ඔබන්න)`}
                               style={{
-                                width: '24px',
-                                height: '24px',
+                                width: '28px',
+                                height: '28px',
                                 borderRadius: '50%',
                                 background: '#0EA5E9',
+                                border: '1.5px solid rgba(255,255,255,0.45)',
                                 color: '#FFFFFF',
-                                fontSize: '0.72rem',
+                                fontSize: '0.76rem',
                                 fontWeight: 800,
+                                cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                boxShadow: '0 2px 6px rgba(14, 165, 233, 0.4)',
+                                boxShadow: '0 2px 6px rgba(14, 165, 233, 0.45)',
                               }}
                             >
                               {i + 1}
-                            </span>
+                            </button>
                           ))}
                         </div>
 
@@ -1123,31 +1131,36 @@ export function AgentTestPage() {
                           {Array.from({ length: question.num2 }).map((_, i) => {
                             const numLabel = question.num1 + i + 1;
                             return (
-                              <span
+                              <button
+                                type="button"
                                 key={`td2-${i}`}
+                                onClick={() => speakNumber(numLabel)}
+                                title={`තිත ${numLabel} (හඬින් අසන්න ඔබන්න)`}
                                 style={{
-                                  width: '24px',
-                                  height: '24px',
+                                  width: '28px',
+                                  height: '28px',
                                   borderRadius: '50%',
                                   background: '#10B981',
+                                  border: '1.5px solid rgba(255,255,255,0.45)',
                                   color: '#FFFFFF',
-                                  fontSize: '0.72rem',
+                                  fontSize: '0.76rem',
                                   fontWeight: 800,
+                                  cursor: 'pointer',
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  boxShadow: '0 2px 6px rgba(16, 185, 129, 0.4)',
+                                  boxShadow: '0 2px 6px rgba(16, 185, 129, 0.45)',
                                 }}
                               >
                                 {numLabel}
-                              </span>
+                              </button>
                             );
                           })}
                         </div>
                       </div>
 
                       <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#7DD3FC' }}>
-                        👉 1, 2, 3... තිත් එකින් එක ගණන් කරන්න!
+                        🔊 1, 2, 3... තිත් උඩ ඔබමින් හඬින් ගණන් කරන්න!
                       </span>
                     </div>
                   )}

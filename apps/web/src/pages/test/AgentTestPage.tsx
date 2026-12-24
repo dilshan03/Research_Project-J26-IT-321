@@ -307,6 +307,7 @@ export function AgentTestPage() {
           goToQuestion(currentQuestionIdx + 1);
         } else {
           setIsSessionComplete(true);
+          useAgentStore.getState().playMicroSound('session_win');
         }
       }, 1350);
     } else {

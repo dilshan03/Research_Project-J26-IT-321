@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAgentStore } from '../../store/useAgentStore';
 import { VOICE_PROFILE_LIST, type VoiceProfileId } from '../../engine/voiceEngine';
+import { playAgentSound, playUiSound } from '../../engine/soundEngine';
 import type { AgentActionName, AgentId, GameEvent } from '../../types/agent.types';
 import { GAME_EVENT_MAP } from '../../mapping/gameEventMapping';
 
@@ -148,6 +149,68 @@ export function AgentDevPanel() {
         >
           🔊 Speak Live Now
         </button>
+      </div>
+
+      {/* Soothing ADHD Sound Effects Tester (Panel Comment 3 Demo) */}
+      <div
+        style={{
+          marginBottom: '14px',
+          padding: '10px',
+          borderRadius: '8px',
+          background: '#1e293b',
+          border: '1px solid #34d39944',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '7px',
+        }}
+      >
+        <div style={{ fontSize: '0.76em', fontWeight: 800, color: '#34d399', textTransform: 'uppercase' }}>
+          🎵 Soothing ADHD Sound Cues
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px' }}>
+          <button
+            type="button"
+            onClick={() => playAgentSound('correctCelebrate')}
+            style={{ padding: '5px 7px', background: '#064e3b', color: '#a7f3d0', border: '1px solid #10b98155', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
+          >
+            ✨ Marimba Win
+          </button>
+          <button
+            type="button"
+            onClick={() => playAgentSound('tryAgain')}
+            style={{ padding: '5px 7px', background: '#3b2f1e', color: '#fde68a', border: '1px solid #f59e0b55', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
+          >
+            🌱 Gentle Retry
+          </button>
+          <button
+            type="button"
+            onClick={() => playUiSound('calm_breath')}
+            style={{ padding: '5px 7px', background: '#1e3a5f', color: '#bae6fd', border: '1px solid #38bdf855', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
+          >
+            🧘 Calm Chord
+          </button>
+          <button
+            type="button"
+            onClick={() => playUiSound('focus_chime')}
+            style={{ padding: '5px 7px', background: '#312e81', color: '#ddd6fe', border: '1px solid #8b5cf655', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
+          >
+            🔔 Focus Chime
+          </button>
+          <button
+            type="button"
+            onClick={() => playUiSound('dot_pop', Math.floor(Math.random() * 8) + 1)}
+            style={{ padding: '5px 7px', background: '#0c4a6e', color: '#7dd3fc', border: '1px solid #0ea5e955', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
+          >
+            🫧 Dot Pop
+          </button>
+          <button
+            type="button"
+            onClick={() => playUiSound('session_win')}
+            style={{ padding: '5px 7px', background: '#065f46', color: '#6ee7b7', border: '1px solid #34d39955', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
+          >
+            🏆 10/10 Cascade
+          </button>
+        </div>
       </div>
 
       {/* Current State Pill */}

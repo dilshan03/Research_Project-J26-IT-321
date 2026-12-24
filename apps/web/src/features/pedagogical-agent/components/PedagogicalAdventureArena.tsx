@@ -453,6 +453,7 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
           : 'Awesome! All done! 🎉';
 
       setIsSupportActive(true);
+      useAgentStore.getState().playMicroSound('session_win');
       useAgentStore.getState().playAction('correctCelebrate', { message: celebrationMsg, duration: 4.5 });
 
       if (onComplete) {

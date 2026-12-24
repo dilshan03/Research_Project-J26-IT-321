@@ -17,7 +17,7 @@ export const greenbot: AgentConfig = {
   },
   intensity: 1.0,
   voice: {
-    pitch: 1.2,
+    pitch: 1.0,
     waveType: 'sine',
   },
 };

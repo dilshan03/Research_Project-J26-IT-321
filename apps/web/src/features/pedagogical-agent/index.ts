@@ -25,5 +25,10 @@ export {
   VOICE_PROFILE_LIST,
   type VoiceProfileId,
 } from './engine/voiceEngine';
+export {
+  playAgentSound,
+  playUiSound,
+  type UiSoundType,
+} from './engine/soundEngine';
 export type * from './types/agent.types';
 export type * from './types/telemetry.types';

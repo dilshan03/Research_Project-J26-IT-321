@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { AgentActionName, AgentActionOptions, AgentId, GameEvent, HintLevel } from '../types/agent.types';
 import { getAgentConfig } from '../agents/registry';
-import { playAgentSound } from '../engine/soundEngine';
+import { playAgentSound, playUiSound, type UiSoundType } from '../engine/soundEngine';
 import {
   getInitialVoiceMuted,
   getInitialVoiceProfile,
@@ -55,6 +55,7 @@ interface AgentState {
   replayVoice: () => void;
   speakText: (text: string) => void;
   speakNumber: (num: number) => void;
+  playMicroSound: (type: UiSoundType, stepIndex?: number) => void;
 }
 
 export const useAgentStore = create<AgentState>((set, get) => ({
@@ -182,7 +183,13 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   },
 
   speakNumber: (num: number) => {
-    speakSinhalaNumber(num, get().isVoiceMuted, get().voiceProfile);
+    const muted = get().isVoiceMuted;
+    playUiSound('dot_pop', num, muted);
+    speakSinhalaNumber(num, muted, get().voiceProfile);
+  },
+
+  playMicroSound: (type: UiSoundType, stepIndex = 1) => {
+    playUiSound(type, stepIndex, get().isVoiceMuted);
   },
 }));
 

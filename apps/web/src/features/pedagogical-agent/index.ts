@@ -14,6 +14,7 @@ export { useLearnerState } from './hooks/useLearnerState';
 export { useAgentStore } from './store/useAgentStore';
 export { GAME_EVENT_MAP, mapGameEvent } from './mapping/gameEventMapping';
 export { ACTION_SPEECH_MAP } from './dialogue/actionSpeechMap';
+export { AGENTS, AGENT_LIST, getAgentConfig } from './agents/registry';
 export { FORMAL_FSM_RULES, FORMAL_FSM_STATES, evaluateClientFallbackFSM } from './engine/fsmRuleCatalogue';
 export {
   speakSinhala,

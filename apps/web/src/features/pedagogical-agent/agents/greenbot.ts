@@ -2,7 +2,13 @@ import type { AgentConfig } from '../types/agent.types';
 
 export const greenbot: AgentConfig = {
   id: 'greenbot',
-  name: 'Greenbot',
+  name: 'MathBot',
+  nameSi: 'මැත්බොට්',
+  emoji: '🤖',
+  accentColor: '#10B981',
+  greetingSi: 'හායි! මම මැත්බොට්! ගණන් හදමු!',
+  defaultVoiceProfile: 'robot_buddy',
+  rendererType: 'glb',
   modelUrl: '/assets/agents/greenbot/greenbot.glb',
   scale: 1,
   position: [0, -1, 0],

@@ -1,8 +1,14 @@
-export type AgentId = 'greenbot' | 'blinkybot';
+export type AgentId = 'greenbot' | 'punchi_gaja' | 'tikiri_owl' | 'blinkybot';
 
 export interface AgentConfig {
   id: AgentId;
   name: string;
+  nameSi: string;
+  emoji: string;
+  accentColor: string;
+  greetingSi: string;
+  defaultVoiceProfile: 'teacher_female' | 'teacher_male' | 'kid_friend' | 'robot_buddy';
+  rendererType?: 'glb' | 'procedural';
   modelUrl: string;
   scale: number;
   position: [number, number, number];

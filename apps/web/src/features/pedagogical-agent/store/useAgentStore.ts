@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { AgentActionName, AgentActionOptions, AgentId, GameEvent, HintLevel } from '../types/agent.types';
-import { getAgentConfig } from '../agents/registry';
+import { AGENTS, getAgentConfig } from '../agents/registry';
 import { playAgentSound, playUiSound, type UiSoundType } from '../engine/soundEngine';
 import {
   getInitialVoiceMuted,
@@ -32,6 +32,19 @@ export const DEFAULT_ACTION_DURATIONS: Partial<Record<AgentActionName, number>> 
   clap: 2.6,
 };
 
+const AGENT_STORAGE_KEY = 'mq_pedagogical_active_agent';
+
+function getInitialAgentId(): AgentId {
+  if (typeof window === 'undefined') return 'greenbot';
+  try {
+    const saved = window.localStorage.getItem(AGENT_STORAGE_KEY) as AgentId | null;
+    if (saved && AGENTS[saved]) return saved;
+  } catch {
+    // ignore
+  }
+  return 'greenbot';
+}
+
 let pendingVoiceTimer: ReturnType<typeof setTimeout> | null = null;
 
 interface AgentState {
@@ -48,7 +61,7 @@ interface AgentState {
   requestNextHint: (spokenHintText?: string) => HintLevel;
   resetHints: () => void;
   stopAction: () => void;
-  setAgent: (agentId: AgentId) => void;
+  setAgent: (agentId: AgentId, greetOnSwitch?: boolean) => void;
   toggleVoiceMute: () => void;
   setVoiceMuted: (muted: boolean) => void;
   setVoiceProfile: (profile: VoiceProfileId, playPreview?: boolean) => void;
@@ -61,7 +74,7 @@ interface AgentState {
 export const useAgentStore = create<AgentState>((set, get) => ({
   currentAction: 'idle',
   actionOptions: {},
-  activeAgentId: 'greenbot',
+  activeAgentId: getInitialAgentId(),
   actionInstanceId: 0,
   currentHintLevel: 0,
   isVoiceMuted: getInitialVoiceMuted(),
@@ -145,8 +158,28 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     });
   },
 
-  setAgent: (agentId: AgentId) => {
-    set({ activeAgentId: agentId });
+  setAgent: (agentId: AgentId, greetOnSwitch = true) => {
+    const cfg = getAgentConfig(agentId);
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(AGENT_STORAGE_KEY, cfg.id);
+      }
+    } catch {
+      // ignore
+    }
+    persistVoiceProfile(cfg.defaultVoiceProfile);
+    set({
+      activeAgentId: cfg.id,
+      voiceProfile: cfg.defaultVoiceProfile,
+    });
+
+    if (greetOnSwitch) {
+      get().playAction('wave', {
+        message: cfg.greetingSi,
+        spokenText: cfg.greetingSi,
+        duration: 3.0,
+      });
+    }
   },
 
   toggleVoiceMute: () => {

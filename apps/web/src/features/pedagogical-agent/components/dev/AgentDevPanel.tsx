@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAgentStore } from '../../store/useAgentStore';
+import { AGENT_LIST } from '../../agents/registry';
 import { VOICE_PROFILE_LIST, type VoiceProfileId } from '../../engine/voiceEngine';
 import { playAgentSound, playUiSound } from '../../engine/soundEngine';
 import type { AgentActionName, AgentId, GameEvent } from '../../types/agent.types';
@@ -62,11 +63,14 @@ export function AgentDevPanel() {
         </label>
         <select 
           value={activeAgentId} 
-          onChange={(e) => setAgent(e.target.value as AgentId)}
-          style={{ width: '100%', padding: '8px 10px', background: '#2d3748', color: 'white', border: '1px solid #4a5568', borderRadius: '6px', fontSize: '0.9em' }}
+          onChange={(e) => setAgent(e.target.value as AgentId, true)}
+          style={{ width: '100%', padding: '8px 10px', background: '#2d3748', color: 'white', border: '1px solid #4a5568', borderRadius: '6px', fontSize: '0.9em', fontWeight: 700 }}
         >
-          <option value="greenbot">Greenbot</option>
-          <option value="blinkybot">BlinkyBot</option>
+          {AGENT_LIST.map((ag) => (
+            <option key={ag.id} value={ag.id}>
+              {ag.emoji} {ag.nameSi} ({ag.name})
+            </option>
+          ))}
         </select>
       </div>
 

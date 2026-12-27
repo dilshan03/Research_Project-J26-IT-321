@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AgentAvatar } from './AgentAvatar';
 import { HintBoard, type HintBoardProps } from './HintBoard';
 import { useAgentStore } from '../store/useAgentStore';
+import { AGENT_LIST, getAgentConfig } from '../agents/registry';
 import { VOICE_PROFILE_LIST, type VoiceProfileId } from '../engine/voiceEngine';
 import type { AgentId, HintLevel } from '../types/agent.types';
 
@@ -37,7 +38,9 @@ export const PedagogicalCompanion: React.FC<PedagogicalCompanionProps> = ({
   onClose,
 }) => {
   const activeAgentId = useAgentStore((state) => state.activeAgentId);
-  const targetAgentId = agentId || activeAgentId;
+  const setAgent = useAgentStore((state) => state.setAgent);
+  const targetAgentId = activeAgentId || agentId || 'greenbot';
+  const activeAgentCfg = getAgentConfig(targetAgentId);
   const isLight = theme === 'light';
 
   const currentHintLevel = useAgentStore((state) => state.currentHintLevel);
@@ -110,8 +113,8 @@ export const PedagogicalCompanion: React.FC<PedagogicalCompanionProps> = ({
         }}
       >
         <div className="flex items-center gap-1.5 text-xs font-black" style={{ color: isLight ? '#275F88' : '#38BDF8' }}>
-          <span className="text-base">🤖</span>
-          <span>MathBot</span>
+          <span className="text-base">{activeAgentCfg.emoji}</span>
+          <span>{activeAgentCfg.nameSi}</span>
           {isSpeaking && !isVoiceMuted && (
             <span
               style={{
@@ -242,6 +245,83 @@ export const PedagogicalCompanion: React.FC<PedagogicalCompanionProps> = ({
             </button>
           )}
         </div>
+      </div>
+
+      {/* 4-Character 3D Companion Switcher Bar (Kid-Friendly 1-Click Friend Picker) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gap: '6px',
+        }}
+      >
+        {AGENT_LIST.map((ag) => {
+          const isSelected = targetAgentId === ag.id;
+          return (
+            <button
+              key={ag.id}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (targetAgentId !== ag.id) {
+                  setAgent(ag.id, true);
+                } else {
+                  useAgentStore.getState().playAction('wave', {
+                    message: ag.greetingSi,
+                    spokenText: ag.greetingSi,
+                    duration: 2.6,
+                  });
+                }
+              }}
+              title={`${ag.nameSi} (${ag.name}) තෝරන්න`}
+              style={{
+                padding: '5px 4px',
+                borderRadius: '12px',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '1px',
+                transition: 'all 0.18s ease',
+                background: isSelected
+                  ? isLight
+                    ? `${ag.accentColor}18`
+                    : `${ag.accentColor}2E`
+                  : isLight
+                  ? '#F8FAFC'
+                  : 'rgba(30, 41, 59, 0.65)',
+                border: isSelected
+                  ? `1.8px solid ${ag.accentColor}`
+                  : isLight
+                  ? '1px solid #E2E8F0'
+                  : '1px solid rgba(255, 255, 255, 0.08)',
+                boxShadow: isSelected ? `0 3px 10px ${ag.accentColor}28` : 'none',
+              }}
+            >
+              <span style={{ fontSize: '1.05rem', lineHeight: 1.1 }}>{ag.emoji}</span>
+              <span
+                style={{
+                  fontSize: '0.64rem',
+                  fontWeight: 800,
+                  color: isSelected
+                    ? isLight
+                      ? '#0F172A'
+                      : '#FFFFFF'
+                    : isLight
+                    ? '#475569'
+                    : '#94A3B8',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  maxWidth: '100%',
+                }}
+              >
+                {ag.nameSi}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* 3D Agent Avatar Container - Interactive Tap to Reveal Hints */}

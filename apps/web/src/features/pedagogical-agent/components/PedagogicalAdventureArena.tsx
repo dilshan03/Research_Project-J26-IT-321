@@ -318,7 +318,9 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
   const handleOpenSupport = () => {
     setIsSupportActive(true);
     if (useAgentStore.getState().currentHintLevel === 0) {
-      handleHintRequest(1);
+      const lvl1Desc = stepHints[1 as keyof typeof stepHints]?.description;
+      const nextLvl = useAgentStore.getState().requestNextHint(lang === 'si' ? lvl1Desc : undefined);
+      logHint(nextLvl);
     } else {
       useAgentStore.getState().playAction('wave', {
         message:
@@ -326,6 +328,7 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
             ? 'පහළ උදව්ව බලමු! 💡'
             : 'See the hint below! 💡',
         duration: 3.0,
+        speakVoice: lang === 'si',
       });
     }
   };
@@ -523,25 +526,10 @@ export const PedagogicalAdventureArena: React.FC<PedagogicalAdventureArenaProps>
     };
   }, [currentStep, lang]);
 
-  // Handle Hint Request from child (short head-bubble cue + clean HintBoard below)
+  // Handle Hint Request from child (`requestNextHint` in HintBoard already played chime & Sinhala hint voice)
   const handleHintRequest = (level: HintLevel) => {
+    if (level === 0) return;
     logHint(level);
-
-    const actionMap: Record<HintLevel, 'smallHint' | 'guidedHint' | 'stepByStep' | 'explain'> = {
-      0: 'smallHint',
-      1: 'smallHint',
-      2: 'guidedHint',
-      3: 'stepByStep',
-      4: 'explain',
-    };
-
-    const hintObj = stepHints[level as keyof typeof stepHints];
-    // Keep speech bubble ultra-short via ACTION_SPEECH_MAP; speak the actual Sinhala hint aloud!
-    useAgentStore.getState().playAction(actionMap[level] || 'smallHint', {
-      duration: 3.5,
-      spokenText: lang === 'si' ? hintObj?.description : undefined,
-      speakVoice: lang === 'si',
-    });
   };
 
   // Exit Game

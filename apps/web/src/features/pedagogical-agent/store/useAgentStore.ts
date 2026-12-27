@@ -45,7 +45,7 @@ interface AgentState {
   voiceProfile: VoiceProfileId;
   playAction: (actionName: AgentActionName, options?: AgentActionOptions) => void;
   triggerGameEvent: (event: GameEvent, customDuration?: number) => void;
-  requestNextHint: () => HintLevel;
+  requestNextHint: (spokenHintText?: string) => HintLevel;
   resetHints: () => void;
   stopAction: () => void;
   setAgent: (agentId: AgentId) => void;
@@ -89,7 +89,6 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       playAgentSound(actionName, config);
     }
 
-    // Cancel any queued voice from earlier in the same synchronous tick (e.g. requestNextHint -> onHintRequest)
     if (pendingVoiceTimer) {
       clearTimeout(pendingVoiceTimer);
       pendingVoiceTimer = null;
@@ -99,18 +98,17 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       return;
     }
 
+    // Call speakSinhala SYNCHRONOUSLY inside user gesture so Web Audio unlocks cleanly!
     if (options.speakVoice !== false && !muted) {
       const textToSpeak =
         options.spokenText || options.message || ACTION_SPEECH_MAP[actionName]?.sinhala;
-      pendingVoiceTimer = setTimeout(() => {
-        pendingVoiceTimer = null;
-        speakSinhala({
-          text: textToSpeak,
-          actionName,
-          muted: get().isVoiceMuted,
-          voiceProfile: get().voiceProfile,
-        });
-      }, 65);
+      speakSinhala({
+        text: textToSpeak,
+        actionName,
+        muted: false,
+        voiceProfile: get().voiceProfile,
+        delaySec: options.playSound === false ? 0 : 0.14,
+      });
     }
   },
 
@@ -120,13 +118,17 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     get().playAction(config.action, { duration });
   },
 
-  requestNextHint: () => {
+  requestNextHint: (spokenHintText?: string) => {
     const current = get().currentHintLevel;
     const nextLevel = Math.min(current + 1, 4) as HintLevel;
     set({ currentHintLevel: nextLevel });
 
     const hintEvent: GameEvent = `HINT_LEVEL_${nextLevel}` as GameEvent;
-    get().triggerGameEvent(hintEvent);
+    const mapped = mapGameEvent(hintEvent);
+    get().playAction(mapped.action, {
+      duration: mapped.duration,
+      spokenText: spokenHintText,
+    });
     return nextLevel;
   },
 

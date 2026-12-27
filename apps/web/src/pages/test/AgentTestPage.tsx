@@ -350,18 +350,6 @@ export function AgentTestPage() {
   const handleHintRequest = (lvl: HintLevel) => {
     if (lvl === 0) return;
     logHint(lvl);
-    const hintText = question.hints[lvl as 1 | 2 | 3 | 4];
-    const animMap = {
-      1: 'smallHint',
-      2: 'guidedHint',
-      3: 'stepByStep',
-      4: 'explain',
-    } as const;
-    // Head speech bubble stays ultra-short (ACTION_SPEECH_MAP), while Sinhala Voice speaks the exact hint aloud!
-    playAction(animMap[lvl as 1 | 2 | 3 | 4], {
-      duration: 3.5,
-      spokenText: hintText,
-    });
   };
 
   const activeHintBoardHints = {

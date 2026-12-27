@@ -1,5 +1,5 @@
-import { useState, useCallback, useEffect } from 'react';
-import type { InteractionEvent, LearnerState, BKTComparisonState, FSMDecision } from '../types/telemetry.types';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import type { InteractionEvent, LearnerState, BKTComparisonState, FSMDecision, FSMState } from '../types/telemetry.types';
 import type { AgentActionName } from '../types/agent.types';
 import { useAgentStore } from '../store/useAgentStore';
 import { evaluateClientFallbackFSM } from '../engine/fsmRuleCatalogue';
@@ -63,6 +63,8 @@ export function useLearnerState({
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const playAction = useAgentStore((state) => state.playAction);
+  const currentFsmStateRef = useRef<FSMState>('OBSERVING');
+  const lastIntervenedEventIdRef = useRef<string>('');
 
   /**
    * Computes Standard BKT, AD-BKT (Step 3: Attention-Disentangled Slip Protection),
@@ -215,10 +217,16 @@ export function useLearnerState({
    * Directly triggers and evaluates an arbitrary context on the FSM Decision Engine
    */
   const triggerFSMContext = useCallback(
-    async (context: Record<string, any>) => {
+    async (context: Record<string, any>, options: { silent?: boolean } = {}) => {
       const applyAndAnimate = (decisionPayload: FSMDecision, shouldAnimate = true) => {
+        currentFsmStateRef.current = decisionPayload.fsmState;
         setFsmDecision(decisionPayload);
-        if (autoIntervene && decisionPayload.decision?.action !== 'IDLE_OBSERVE' && shouldAnimate) {
+        if (
+          !options.silent &&
+          autoIntervene &&
+          decisionPayload.decision?.action !== 'IDLE_OBSERVE' &&
+          shouldAnimate
+        ) {
           let targetAction: AgentActionName = 'thinking';
           const anim = decisionPayload.decision.animation;
           if (anim === 'wave') targetAction = 'wave';
@@ -253,11 +261,11 @@ export function useLearnerState({
       }
 
       // Seamless client-side fallback matching formal 12-rule catalogue
-      const fallbackResult = evaluateClientFallbackFSM(context, fsmDecision.fsmState);
+      const fallbackResult = evaluateClientFallbackFSM(context, currentFsmStateRef.current);
       applyAndAnimate(fallbackResult, true);
       return fallbackResult;
     },
-    [autoIntervene, playAction, fsmDecision.fsmState]
+    [autoIntervene, playAction]
   );
 
   /**
@@ -277,8 +285,8 @@ export function useLearnerState({
         !newestEvent.idleTimeBeforeFirstActionMs &&
         !newestEvent.responseTimeMs;
 
-      // Do not overwrite active BKT/FSM state when auto-advancing to the next question
-      if (isPassiveQuestionLoad && interactions.length > 1) {
+      // Do not overwrite active BKT/FSM state on passive question view loads
+      if (isPassiveQuestionLoad) {
         return null;
       }
 
@@ -316,6 +324,18 @@ export function useLearnerState({
           const lastIsCorrect =
             lastEvent?.eventType === 'ANSWER_SUBMIT' ? lastEvent.isCorrect : null;
 
+          const isExplicitHintEvent = newestEvent?.eventType === 'HINT_REQUEST';
+          const alreadyIntervenedForEvent = newestEvent?.id === lastIntervenedEventIdRef.current;
+          // Note: Arena already plays immediate CORRECT_ANSWER praise chime & voice; only override on mastery milestone (>=85%)
+          const isOrdinaryCorrectSolve =
+            newestEvent?.eventType === 'ANSWER_SUBMIT' &&
+            newestEvent?.isCorrect === true &&
+            bktResult.hintAwareKnowledge < 0.85;
+
+          if (newestEvent?.id) {
+            lastIntervenedEventIdRef.current = newestEvent.id;
+          }
+
           const fsmContext = {
             consecutiveErrors: state.metrics.consecutiveErrors,
             consecutiveCorrect: state.metrics.consecutiveCorrect,
@@ -324,7 +344,8 @@ export function useLearnerState({
             inattentionIndex: state.metrics.inattentionIndex,
             frustrationIndex: state.metrics.frustrationIndex,
             isImpulsive: state.flags.isImpulsive,
-            isFrustrated: state.flags.isFrustrated,
+            // Reserve acute frustration co-regulation for 3+ consecutive errors so 2 errors trigger Hint Scaffolding (P10/P11)
+            isFrustrated: state.metrics.consecutiveErrors >= 3 || state.metrics.frustrationIndex >= 0.85,
             isAttentionSlip: Boolean(state.flags.isAttentionSlip || state.attentionFusion?.isAttentionSlip || bktResult.masteryProtected),
             cameraPermissionGranted: Boolean(cameraTelemetry?.cameraPermissionGranted ?? state.attentionFusion?.cameraPermissionGranted),
             cameraAttentionScore: cameraTelemetry?.cameraAttentionScore ?? null,
@@ -336,7 +357,10 @@ export function useLearnerState({
             bktKnowledge: bktResult.hintAwareKnowledge
           };
 
-          await triggerFSMContext(fsmContext);
+          // Never overwrite explicit Hint audio, duplicate re-renders, or ordinary correct-answer celebration!
+          const shouldStaySilent =
+            isExplicitHintEvent || alreadyIntervenedForEvent || isOrdinaryCorrectSolve;
+          await triggerFSMContext(fsmContext, { silent: shouldStaySilent });
           return state;
         }
       } catch (err) {

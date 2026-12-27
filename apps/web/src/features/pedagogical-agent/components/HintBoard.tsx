@@ -67,16 +67,37 @@ export const HintBoard: React.FC<HintBoardProps> = ({
   const currentHintLevel = useAgentStore((state) => state.currentHintLevel);
   const requestNextHint = useAgentStore((state) => state.requestNextHint);
   const resetHints = useAgentStore((state) => state.resetHints);
+  const playAction = useAgentStore((state) => state.playAction);
   const speakText = useAgentStore((state) => state.speakText);
 
   const isLight = theme === 'light';
 
+  const getHintTextForLevel = (lvl: 1 | 2 | 3 | 4): string => {
+    return hints[lvl]?.description || STEP_METADATA[lvl].defaultDesc;
+  };
+
   const handleNextHint = () => {
     if (disabled || currentHintLevel >= 4) return;
-    const nextLevel = requestNextHint();
+    const nextSlot = Math.min(currentHintLevel + 1, 4) as 1 | 2 | 3 | 4;
+    const spokenHint = getHintTextForLevel(nextSlot);
+    const nextLevel = requestNextHint(spokenHint);
     if (onHintRequest) {
       onHintRequest(nextLevel);
     }
+  };
+
+  const handleReplayStepBadge = (step: 1 | 2 | 3 | 4) => {
+    if (disabled || currentHintLevel < step) return;
+    const animMap = {
+      1: 'smallHint',
+      2: 'guidedHint',
+      3: 'stepByStep',
+      4: 'explain',
+    } as const;
+    playAction(animMap[step], {
+      duration: 3.2,
+      spokenText: getHintTextForLevel(step),
+    });
   };
 
   const steps: (1 | 2 | 3 | 4)[] = [1, 2, 3, 4];
@@ -136,17 +157,22 @@ export const HintBoard: React.FC<HintBoardProps> = ({
             const meta = STEP_METADATA[step];
 
             return (
-              <div
+              <button
+                type="button"
                 key={step}
-                title={meta.title}
+                onClick={() => handleReplayStepBadge(step)}
+                disabled={!isUnlocked || disabled}
+                title={isUnlocked ? `${meta.title} (නැවත අසන්න ඔබන්න)` : meta.title}
                 style={{
                   width: '36px',
                   height: '36px',
+                  padding: 0,
                   borderRadius: '11px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '1.05rem',
+                  cursor: isUnlocked && !disabled ? 'pointer' : 'default',
                   background: isCurrent
                     ? meta.color
                     : isUnlocked
@@ -171,7 +197,7 @@ export const HintBoard: React.FC<HintBoardProps> = ({
                 }}
               >
                 <span style={{ opacity: isUnlocked ? 1 : 0.4 }}>{meta.icon}</span>
-              </div>
+              </button>
             );
           })}
         </div>

@@ -701,25 +701,19 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
     if (level === 0) return;
     setExplanationActive(false);
     logHint(level);
-
-    const hintData = activeQuestion.hints[level as 1 | 2 | 3 | 4];
-    const animMap = {
-      1: 'smallHint',
-      2: 'guidedHint',
-      3: 'stepByStep',
-      4: 'explain',
-    } as const;
-
-    // Head speech bubble stays ultra-short via ACTION_SPEECH_MAP, while Sinhala Voice speaks the exact hint!
-    playAction(animMap[level as 1 | 2 | 3 | 4], {
-      duration: 3.5,
-      spokenText: hintData.si,
-    });
   };
 
   const handleGetHint = () => {
-    const nextLvl = currentHintLevel < 4 ? requestNextHint() : 4;
-    handleHintBoardRequest(nextLvl);
+    if (currentHintLevel < 4) {
+      const nextSlot = (currentHintLevel + 1) as 1 | 2 | 3 | 4;
+      const nextLvl = requestNextHint(activeQuestion.hints[nextSlot].si);
+      handleHintBoardRequest(nextLvl);
+    } else {
+      playAction('explain', {
+        duration: 3.5,
+        spokenText: activeQuestion.hints[4].si,
+      });
+    }
   };
 
   const activeHintBoardHints = {

@@ -60,15 +60,16 @@ export const PedagogicalCompanion: React.FC<PedagogicalCompanionProps> = ({
   const handleAvatarClick = () => {
     if (!isHintsExpanded) {
       setIsHintsExpanded(true);
-      // If no hint has been requested yet, automatically unlock Level 1 for immediate help
+      // If no hint has been requested yet, automatically unlock Level 1 and speak Hint 1 aloud
       if (currentHintLevel === 0) {
-        const nextLevel = requestNextHint();
+        const lvl1Text = hints?.[1]?.description;
+        const nextLevel = requestNextHint(lvl1Text);
         if (onHintRequest) {
           onHintRequest(nextLevel);
         }
       }
     } else {
-      // Keep hints open! Gentle friendly response without shrinking
+      // Gentle friendly wave without interrupting open hints
       useAgentStore.getState().playAction('wave', { duration: 2.0 });
     }
   };

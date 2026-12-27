@@ -1,20 +1,15 @@
 /**
- * Live Dynamic Sinhala TTS & Real-Time Web Audio Voice Character Engine (Task 3 v2)
+ * Live Dynamic Sinhala TTS & Real-Time Web Audio Voice Character Engine (Task 3 & 4 Unified)
  *
- * Replaces static pre-baked MP3 files with 100% live on-the-fly Sinhala speech synthesis:
- *  1. Reads ANY dynamic Sinhala sentence, child name, math equation, or custom text directly.
- *  2. Normalizes math symbols (+, -, =, 1..20) into natural spoken Sri Lankan Sinhala automatically.
- *  3. Real-time Web Audio DSP Voice Character Changer with 4 distinct selectable voices:
- *       - `teacher_female` (👩‍🏫 ගුරුතුමිය — Calm, warm female teacher)
- *       - `teacher_male`   (👨‍🏫 ගුරුතුමා — Deep, calm male teacher)
- *       - `kid_friend`     (🧒 චූටි යාළුවා — Friendly young peer companion)
- *       - `robot_buddy`    (🤖 මැත්බොට් — Cute 3D robot companion shimmer)
- *  4. Caches decoded AudioBuffers in memory so voice switching & replay (`🔁 නැවත අසන්න`) run in 0ms,
- *     with strict single-voice overlap prevention for ADHD sensory comfort.
+ * Shares the single unlocked `AudioContext` from `soundEngine.ts` so every user click
+ * unlocks BOTH musical chimes and live Sinhala voice playback synchronously.
+ * Includes an automatic `HTMLAudioElement` Blob-URL safety fallback if Web Audio
+ * decoding or resume is restricted by the browser.
  */
 
 import type { AgentActionName } from '../types/agent.types';
 import { ACTION_SPEECH_MAP } from '../dialogue/actionSpeechMap';
+import { initAudio } from './soundEngine';
 
 export type VoiceProfileId = 'teacher_female' | 'teacher_male' | 'kid_friend' | 'robot_buddy';
 
@@ -25,6 +20,7 @@ export interface VoiceProfileMeta {
   emoji: string;
   detuneCents: number;
   playbackRate: number;
+  htmlFallbackRate: number;
   filterType: BiquadFilterType;
   filterFreq: number;
   filterGainDb: number;
@@ -41,6 +37,7 @@ export const VOICE_PROFILES: Record<VoiceProfileId, VoiceProfileMeta> = {
     emoji: '👩‍🏫',
     detuneCents: 35,
     playbackRate: 0.96,
+    htmlFallbackRate: 0.97,
     filterType: 'peaking',
     filterFreq: 2400,
     filterGainDb: 2.0,
@@ -54,6 +51,7 @@ export const VOICE_PROFILES: Record<VoiceProfileId, VoiceProfileMeta> = {
     emoji: '🧒',
     detuneCents: 290,
     playbackRate: 0.95,
+    htmlFallbackRate: 1.16,
     filterType: 'highshelf',
     filterFreq: 2800,
     filterGainDb: 2.5,
@@ -67,6 +65,7 @@ export const VOICE_PROFILES: Record<VoiceProfileId, VoiceProfileMeta> = {
     emoji: '🤖',
     detuneCents: 95,
     playbackRate: 0.97,
+    htmlFallbackRate: 1.05,
     filterType: 'peaking',
     filterFreq: 1650,
     filterGainDb: 3.5,
@@ -81,6 +80,7 @@ export const VOICE_PROFILES: Record<VoiceProfileId, VoiceProfileMeta> = {
     emoji: '👨‍🏫',
     detuneCents: -330,
     playbackRate: 1.06,
+    htmlFallbackRate: 0.85,
     filterType: 'lowshelf',
     filterFreq: 240,
     filterGainDb: 3.5,
@@ -123,7 +123,6 @@ const SINHALA_NUMBER_WORDS: Record<number, string> = {
   20: 'විස්ස',
 };
 
-// Conjugated natural Sinhala prefix forms for `a + b = c` ("හතරයි පහයි නවය")
 const SINHALA_ADD_CONJUGATED: Record<number, string> = {
   1: 'එකයි',
   2: 'දෙකයි',
@@ -137,25 +136,13 @@ const SINHALA_ADD_CONJUGATED: Record<number, string> = {
   10: 'දහයයි',
 };
 
-let voiceCtx: AudioContext | null = null;
+const rawMp3Cache = new Map<string, ArrayBuffer>();
 const decodedBufferCache = new Map<string, AudioBuffer>();
 let activeNodes: AudioBufferSourceNode[] = [];
+let activeHtmlAudio: HTMLAudioElement | null = null;
 let activeRequestToken = 0;
 let lastSpokenNaturalText: string | null = null;
 let speakingListeners: Array<(speaking: boolean) => void> = [];
-
-function getVoiceAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return null;
-  if (!voiceCtx) {
-    voiceCtx = new Ctor();
-  }
-  if (voiceCtx.state === 'suspended') {
-    voiceCtx.resume().catch(() => {});
-  }
-  return voiceCtx;
-}
 
 function notifySpeaking(isSpeaking: boolean) {
   for (const fn of speakingListeners) {
@@ -217,22 +204,11 @@ export function persistVoiceProfile(profileId: VoiceProfileId): void {
   }
 }
 
-/**
- * Converts ANY Sinhala + Math UI text into natural spoken Sri Lankan Sinhala on the fly.
- * Examples:
- *  - "4 + 4 = 8 යි. 8 ට තව 1ක් දැම්මම කීයද?" -> "හතරයි හතරයි අට යි. අට ට තව එකක් දැම්මම කීයද?"
- *  - "1, 2, 3... තිත් ගණන් කරන්න!" -> "එක, දෙක, තුන, තිත් ගණන් කරන්න!"
- *  - "4 යි 5 යි එකතු කරමු (+)!" -> "හතර යි පහ යි එකතු කරමු!"
- */
 export function normalizeSinhalaMathSpeech(rawText: string): string {
-  let s = rawText
-    // Strip emojis & pictographs so TTS never reads emoji names in English
+  const s = rawText
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
-    // Replace counting sequence "1, 2, 3..."
     .replace(/1\s*,\s*2\s*,\s*3\s*\.{0,3}/g, 'එක, දෙක, තුන, ')
-    // Remove parenthetical operator hints like "(+)" or "(-)" when words already explain it
     .replace(/\(\s*[+-]\s*\)/g, ' ')
-    // Convert "a + b = c" into natural spoken Sinhala ("හතරයි හතරයි අට")
     .replace(/(\d+)\s*\+\s*(\d+)\s*=\s*(\d+)/g, (_m, aStr, bStr, cStr) => {
       const a = Number(aStr);
       const b = Number(bStr);
@@ -242,7 +218,6 @@ export function normalizeSinhalaMathSpeech(rawText: string): string {
       const cWord = SINHALA_NUMBER_WORDS[c] || cStr;
       return `${aWord} ${bWord} ${cWord}`;
     })
-    // Convert standalone "a + b" -> "හතරයි පහයි එකතු කිරීම"
     .replace(/(\d+)\s*\+\s*(\d+)/g, (_m, aStr, bStr) => {
       const a = Number(aStr);
       const b = Number(bStr);
@@ -250,17 +225,14 @@ export function normalizeSinhalaMathSpeech(rawText: string): string {
       const bWord = SINHALA_ADD_CONJUGATED[b] || (SINHALA_NUMBER_WORDS[b] || bStr);
       return `${aWord} ${bWord}`;
     })
-    // Convert remaining math operators
     .replace(/\+/g, ' එකතු කිරීම ')
     .replace(/=/g, ' සමානයි ')
-    // Convert "<num>ක්" -> "එකක්", "තුනක්", etc.
     .replace(/(\d+)\s*ක්/g, (_m, nStr) => {
       const n = Number(nStr);
       if (n === 1) return 'එකක්';
       const w = SINHALA_NUMBER_WORDS[n];
       return w ? `${w}ක්` : `${nStr}ක්`;
     })
-    // Convert remaining standalone integers 0..20
     .replace(/\b(\d{1,2})\b/g, (m, nStr) => {
       const n = Number(nStr);
       return SINHALA_NUMBER_WORDS[n] ?? m;
@@ -271,9 +243,6 @@ export function normalizeSinhalaMathSpeech(rawText: string): string {
   return s;
 }
 
-/**
- * Stops all active Web Audio source nodes and browser SpeechSynthesis immediately.
- */
 export function stopActiveSinhalaVoice(): void {
   activeRequestToken++;
   for (const node of activeNodes) {
@@ -282,10 +251,21 @@ export function stopActiveSinhalaVoice(): void {
       node.stop();
       node.disconnect();
     } catch {
-      // ignore already stopped nodes
+      // ignore
     }
   }
   activeNodes = [];
+
+  if (activeHtmlAudio) {
+    try {
+      activeHtmlAudio.onended = null;
+      activeHtmlAudio.pause();
+      activeHtmlAudio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    activeHtmlAudio = null;
+  }
 
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
@@ -298,15 +278,11 @@ export function stopActiveSinhalaVoice(): void {
 }
 
 /**
- * Fetches & decodes live Sinhala speech audio on the fly (tries Vite `/api/sinhala-tts`
- * then Decision API `/api/telemetry/tts/sinhala`), caching the AudioBuffer in RAM.
+ * Fetches raw MP3 bytes from `/api/sinhala-tts` or `/api/telemetry/tts/sinhala` with RAM cache.
  */
-async function fetchLiveSinhalaAudioBuffer(
-  spokenText: string,
-  ctx: AudioContext
-): Promise<AudioBuffer | null> {
-  const cached = decodedBufferCache.get(spokenText);
-  if (cached) return cached;
+async function fetchLiveSinhalaMp3Bytes(spokenText: string): Promise<ArrayBuffer | null> {
+  const cachedRaw = rawMp3Cache.get(spokenText);
+  if (cachedRaw) return cachedRaw;
 
   const encoded = encodeURIComponent(spokenText);
   const endpoints = [
@@ -325,13 +301,12 @@ async function fetchLiveSinhalaAudioBuffer(
       const arrayBuf = await res.arrayBuffer();
       if (arrayBuf.byteLength < 250) continue;
 
-      const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
-      if (decodedBufferCache.size > 140) {
-        const oldest = decodedBufferCache.keys().next().value;
-        if (oldest) decodedBufferCache.delete(oldest);
+      if (rawMp3Cache.size > 140) {
+        const oldest = rawMp3Cache.keys().next().value;
+        if (oldest) rawMp3Cache.delete(oldest);
       }
-      decodedBufferCache.set(spokenText, decoded);
-      return decoded;
+      rawMp3Cache.set(spokenText, arrayBuf);
+      return arrayBuf;
     } catch {
       // try next endpoint
     }
@@ -340,30 +315,26 @@ async function fetchLiveSinhalaAudioBuffer(
   return null;
 }
 
-/**
- * Plays a decoded AudioBuffer through the real-time Web Audio DSP Voice Character chain!
- */
 function playBufferWithVoiceProfile(
   buffer: AudioBuffer,
   profileId: VoiceProfileId,
-  ctx: AudioContext
+  ctx: AudioContext,
+  delaySec = 0
 ): void {
   const profile = VOICE_PROFILES[profileId] || VOICE_PROFILES.teacher_female;
 
-  // Primary voice node
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.playbackRate.value = profile.playbackRate;
   source.detune.value = profile.detuneCents;
 
-  // Formant / Timbre shaping filter
   const eqFilter = ctx.createBiquadFilter();
   eqFilter.type = profile.filterType;
   eqFilter.frequency.value = profile.filterFreq;
   eqFilter.gain.value = profile.filterGainDb;
 
   const masterGain = ctx.createGain();
-  masterGain.gain.value = 0.95;
+  masterGain.gain.value = 1.0;
 
   source.connect(eqFilter);
   eqFilter.connect(masterGain);
@@ -371,7 +342,6 @@ function playBufferWithVoiceProfile(
 
   const spawnedNodes: AudioBufferSourceNode[] = [source];
 
-  // Cute 3D Robot Micro-Chorus Shimmer Layer (for `robot_buddy` voice!)
   if (profile.robotChorus) {
     const chorusSource = ctx.createBufferSource();
     chorusSource.buffer = buffer;
@@ -379,7 +349,7 @@ function playBufferWithVoiceProfile(
     chorusSource.detune.value = profile.detuneCents + 28;
 
     const delayNode = ctx.createDelay(0.1);
-    delayNode.delayTime.value = 0.017; // 17ms metallic robot double-tracking
+    delayNode.delayTime.value = 0.017;
 
     const chorusGain = ctx.createGain();
     chorusGain.gain.value = 0.34;
@@ -400,15 +370,51 @@ function playBufferWithVoiceProfile(
     }
   };
 
-  const now = ctx.currentTime;
+  const startAt = ctx.currentTime + Math.max(0, delaySec);
   for (const n of spawnedNodes) {
-    n.start(now);
+    n.start(startAt);
   }
 }
 
 /**
- * Offline Browser Web Speech API Fallback (works in Microsoft Edge / Android with `si-LK` voices).
+ * Guaranteed HTML5 `<audio>` fallback using pitch-unpreserved `playbackRate`
+ * in case Web Audio `AudioContext` is suspended or `decodeAudioData` fails.
  */
+function playHtmlAudioBlobFallback(rawBytes: ArrayBuffer, profileId: VoiceProfileId): boolean {
+  if (typeof window === 'undefined') return false;
+  const profile = VOICE_PROFILES[profileId] || VOICE_PROFILES.teacher_female;
+  try {
+    const blob = new Blob([rawBytes], { type: 'audio/mpeg' });
+    const blobUrl = URL.createObjectURL(blob);
+    const audio = new Audio(blobUrl);
+    (audio as unknown as { preservesPitch?: boolean; webkitPreservesPitch?: boolean }).preservesPitch = false;
+    (audio as unknown as { webkitPreservesPitch?: boolean }).webkitPreservesPitch = false;
+    audio.playbackRate = profile.htmlFallbackRate;
+    audio.volume = 1.0;
+    activeHtmlAudio = audio;
+
+    const cleanup = () => {
+      URL.revokeObjectURL(blobUrl);
+      if (activeHtmlAudio === audio) {
+        activeHtmlAudio = null;
+        notifySpeaking(false);
+      }
+    };
+
+    audio.onplay = () => notifySpeaking(true);
+    audio.onended = cleanup;
+    audio.onerror = cleanup;
+
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(cleanup);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function tryBrowserWebSpeechFallback(spokenText: string, profileId: VoiceProfileId): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   const profile = VOICE_PROFILES[profileId] || VOICE_PROFILES.teacher_female;
@@ -418,7 +424,6 @@ function tryBrowserWebSpeechFallback(spokenText: string, profileId: VoiceProfile
     const siVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('si'));
     if (siVoices.length === 0) return;
 
-    // If user selected Male Teacher and Microsoft Sameera is available, pick Sameera; otherwise Thilini/first
     const preferred =
       profileId === 'teacher_male'
         ? siVoices.find((v) => /sameera|male/i.test(v.name)) || siVoices[0]
@@ -447,6 +452,7 @@ export async function speakSinhala(options: {
   muted?: boolean;
   voiceProfile?: VoiceProfileId;
   rememberForReplay?: boolean;
+  delaySec?: number;
 }): Promise<void> {
   const {
     text,
@@ -454,6 +460,7 @@ export async function speakSinhala(options: {
     muted = false,
     voiceProfile = getInitialVoiceProfile(),
     rememberForReplay = true,
+    delaySec = 0,
   } = options;
 
   if (muted) return;
@@ -467,6 +474,9 @@ export async function speakSinhala(options: {
   const spokenText = normalizeSinhalaMathSpeech(rawPhrase);
   if (!spokenText) return;
 
+  // Unlock shared AudioContext synchronously inside user click stack BEFORE awaiting network!
+  const ctx = initAudio();
+
   stopActiveSinhalaVoice();
   const myToken = activeRequestToken;
 
@@ -474,12 +484,42 @@ export async function speakSinhala(options: {
     lastSpokenNaturalText = spokenText;
   }
 
-  const ctx = getVoiceAudioContext();
-  if (ctx) {
-    const buffer = await fetchLiveSinhalaAudioBuffer(spokenText, ctx);
-    if (myToken !== activeRequestToken) return; // Superseded by a newer action
-    if (buffer) {
-      playBufferWithVoiceProfile(buffer, voiceProfile, ctx);
+  const rawBytes = await fetchLiveSinhalaMp3Bytes(spokenText);
+  if (myToken !== activeRequestToken) return;
+
+  if (rawBytes) {
+    if (ctx) {
+      if (ctx.state === 'suspended') {
+        try {
+          await ctx.resume();
+        } catch {
+          // handled below if still suspended
+        }
+      }
+      if (myToken !== activeRequestToken) return;
+
+      if (ctx.state === 'running') {
+        try {
+          let decoded = decodedBufferCache.get(spokenText);
+          if (!decoded) {
+            decoded = await ctx.decodeAudioData(rawBytes.slice(0));
+            if (decodedBufferCache.size > 120) {
+              const oldest = decodedBufferCache.keys().next().value;
+              if (oldest) decodedBufferCache.delete(oldest);
+            }
+            decodedBufferCache.set(spokenText, decoded);
+          }
+          if (myToken !== activeRequestToken) return;
+          playBufferWithVoiceProfile(decoded, voiceProfile, ctx, delaySec);
+          return;
+        } catch {
+          // fall through to HTML5 Audio Blob fallback
+        }
+      }
+    }
+
+    // Safety fallback if Web Audio context wasn't unlocked yet
+    if (playHtmlAudioBlobFallback(rawBytes, voiceProfile)) {
       return;
     }
   }
@@ -489,9 +529,6 @@ export async function speakSinhala(options: {
   }
 }
 
-/**
- * Speaks a Sinhala counting number (1..20+) live when a child taps an interactive counter dot.
- */
 export function speakSinhalaNumber(
   num: number,
   muted = false,
@@ -503,14 +540,11 @@ export function speakSinhalaNumber(
     text: word,
     muted,
     voiceProfile,
-    rememberForReplay: false, // Keep main hint explanation stored for `🔁 නැවත අසන්න`
+    rememberForReplay: false,
+    delaySec: 0.06,
   });
 }
 
-/**
- * Replays the most recent spoken Sinhala guidance using the CURRENT voice profile
- * (so switching voices and tapping Replay immediately speaks in the new voice!).
- */
 export function replayLastSinhalaVoice(
   muted = false,
   voiceProfile: VoiceProfileId = getInitialVoiceProfile()
@@ -522,6 +556,7 @@ export function replayLastSinhalaVoice(
     muted: false,
     voiceProfile,
     rememberForReplay: true,
+    delaySec: 0,
   });
   return true;
 }

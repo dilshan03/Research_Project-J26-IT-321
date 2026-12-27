@@ -309,7 +309,7 @@ export function AgentTestPage() {
           setIsSessionComplete(true);
           useAgentStore.getState().playMicroSound('session_win');
         }
-      }, 1350);
+      }, 2200);
     } else {
       setFeedback('wrong');
       onGameEvent('WRONG_ANSWER');

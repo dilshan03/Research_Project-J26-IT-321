@@ -191,7 +191,7 @@ export function ProceduralCompanionModel({ agentId }: ProceduralCompanionProps) 
   const currentAction = useAgentStore((state) => state.currentAction);
   const actionOptions = useAgentStore((state) => state.actionOptions);
   const actionInstanceId = useAgentStore((state) => state.actionInstanceId);
-  const stopAction = useAgentStore((state) => state.stopAction);
+  const finishAnimationToIdle = useAgentStore((state) => state.finishAnimationToIdle);
   const isSpeaking = useAgentStore((state) => state.isSpeaking);
 
   const rootRef = useRef<THREE.Group>(null);
@@ -217,8 +217,9 @@ export function ProceduralCompanionModel({ agentId }: ProceduralCompanionProps) 
     if (actionStartRef.current === 0) actionStartRef.current = t;
 
     if (actionOptions.duration && currentAction !== 'idle') {
-      if (t - actionStartRef.current > actionOptions.duration) {
-        stopAction();
+      const elapsed = t - actionStartRef.current;
+      if (elapsed > actionOptions.duration && (!isSpeaking || elapsed > 12)) {
+        finishAnimationToIdle();
         return;
       }
     }

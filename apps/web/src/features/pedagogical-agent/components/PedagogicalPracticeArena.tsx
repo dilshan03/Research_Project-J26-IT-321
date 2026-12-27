@@ -678,7 +678,7 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
           setIsSessionComplete(true);
           useAgentStore.getState().playMicroSound('session_win');
         }
-      }, 1350);
+      }, 2200);
     } else {
       setAnswerFeedback('wrong');
       onGameEvent('WRONG_ANSWER');

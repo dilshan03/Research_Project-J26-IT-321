@@ -227,6 +227,37 @@ export function normalizeSinhalaMathSpeech(rawText: string): string {
     })
     .replace(/\+/g, ' එකතු කිරීම ')
     .replace(/=/g, ' සමානයි ')
+    // Join Sinhala postpositions smoothly onto numbers ("8 ට" -> "අටට", "5 න්" -> "පහෙන්", "4 යි" -> "හතරයි", "10 ම" -> "දහයම")
+    .replace(/(\d+)\s*ට/g, (_m, nStr) => {
+      const w = SINHALA_NUMBER_WORDS[Number(nStr)];
+      return w ? `${w}ට` : `${nStr}ට`;
+    })
+    .replace(/(\d+)\s*න්/g, (_m, nStr) => {
+      const n = Number(nStr);
+      const stemMap: Record<number, string> = {
+        1: 'එකෙන්',
+        2: 'දෙකෙන්',
+        3: 'තුනෙන්',
+        4: 'හතරෙන්',
+        5: 'පහෙන්',
+        6: 'හයෙන්',
+        7: 'හතෙන්',
+        8: 'අටෙන්',
+        9: 'නවයෙන්',
+        10: 'දහයෙන්',
+      };
+      if (stemMap[n]) return stemMap[n];
+      const w = SINHALA_NUMBER_WORDS[n];
+      return w ? `${w}න්` : `${nStr}න්`;
+    })
+    .replace(/(\d+)\s*යි/g, (_m, nStr) => {
+      const w = SINHALA_NUMBER_WORDS[Number(nStr)];
+      return w ? `${w}යි` : `${nStr}යි`;
+    })
+    .replace(/(\d+)\s*ම\b/g, (_m, nStr) => {
+      const w = SINHALA_NUMBER_WORDS[Number(nStr)];
+      return w ? `${w}ම` : `${nStr}ම`;
+    })
     .replace(/(\d+)\s*ක්/g, (_m, nStr) => {
       const n = Number(nStr);
       if (n === 1) return 'එකක්';

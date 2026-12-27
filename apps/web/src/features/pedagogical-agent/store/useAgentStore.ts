@@ -60,6 +60,7 @@ interface AgentState {
   triggerGameEvent: (event: GameEvent, customDuration?: number) => void;
   requestNextHint: (spokenHintText?: string) => HintLevel;
   resetHints: () => void;
+  finishAnimationToIdle: () => void;
   stopAction: () => void;
   setAgent: (agentId: AgentId, greetOnSwitch?: boolean) => void;
   toggleVoiceMute: () => void;
@@ -149,6 +150,16 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set({ currentHintLevel: 0 });
   },
 
+  // Called automatically when a 3D animation duration finishes: NEVER cuts off active Sinhala speech!
+  finishAnimationToIdle: () => {
+    set({
+      currentAction: 'idle',
+      actionOptions: {},
+      actionInstanceId: get().actionInstanceId + 1,
+    });
+  },
+
+  // Explicit manual stop (e.g. Dev Controls "Reset to Idle")
   stopAction: () => {
     stopActiveSinhalaVoice();
     set({

@@ -21,7 +21,8 @@ export function AgentModel({ agentId }: AgentModelProps) {
   const currentAction = useAgentStore((state) => state.currentAction);
   const actionOptions = useAgentStore((state) => state.actionOptions);
   const actionInstanceId = useAgentStore((state) => state.actionInstanceId);
-  const stopAction = useAgentStore((state) => state.stopAction);
+  const isSpeaking = useAgentStore((state) => state.isSpeaking);
+  const finishAnimationToIdle = useAgentStore((state) => state.finishAnimationToIdle);
   
   // Load model (suspends until loaded)
   const { scene } = useGLTF(config.modelUrl);
@@ -68,10 +69,11 @@ export function AgentModel({ agentId }: AgentModelProps) {
     const time = state.clock.getElapsedTime();
     if (actionStartTime.current === 0) actionStartTime.current = time;
     
-    // Check duration
+    // Keep animating until BOTH duration has elapsed AND Sinhala speech has finished (max 12s guard)
     if (actionOptions.duration && currentAction !== 'idle') {
-      if (time - actionStartTime.current > actionOptions.duration) {
-        stopAction();
+      const elapsed = time - actionStartTime.current;
+      if (elapsed > actionOptions.duration && (!isSpeaking || elapsed > 12)) {
+        finishAnimationToIdle();
         return;
       }
     }

@@ -61,9 +61,9 @@ export const PedagogicalCompanion: React.FC<PedagogicalCompanionProps> = ({
   }, [currentHintLevel]);
 
   const handleAvatarClick = () => {
-    if (!isHintsExpanded) {
+    if (!isHintsExpanded || currentHintLevel === 0) {
       setIsHintsExpanded(true);
-      // If no hint has been requested yet, automatically unlock Level 1 and speak Hint 1 aloud
+      // If no hint has been requested on the current question yet, unlock Level 1 and speak Hint 1 aloud
       if (currentHintLevel === 0) {
         const lvl1Text = hints?.[1]?.description;
         const nextLevel = requestNextHint(lvl1Text);

@@ -34,18 +34,26 @@ const fsm = new FSMDecisionEngine();
   console.log('✅ Test 2 Passed: Rule 2 triggered ATTENTION_REDIRECT on prolonged idle latency.');
 }
 
-// Test 3: Rule 3 - Correct after high hint (L4) praises effort without overcrediting
+// Test 3: Rule 3 - Correct after ANY hint (L1..L4) praises hint-assisted effort without overcrediting autonomy
 {
-  const res = fsm.evaluate({
+  const resL1 = fsm.evaluate({
+    lastAnswerIsCorrect: true,
+    highestHintLevel: 1,
+    consecutiveErrors: 0
+  });
+  assert.strictEqual(resL1.rule.id, 'RULE_3');
+  assert.strictEqual(resL1.decision.action, 'PRAISE_EFFORT');
+  assert.strictEqual(resL1.decision.animation, 'clap');
+
+  const resL4 = fsm.evaluate({
     lastAnswerIsCorrect: true,
     highestHintLevel: 4,
     consecutiveErrors: 0
   });
-
-  assert.strictEqual(res.rule.id, 'RULE_3');
-  assert.strictEqual(res.decision.action, 'PRAISE_EFFORT');
-  assert.strictEqual(res.decision.animation, 'clap');
-  console.log('✅ Test 3 Passed: Rule 3 recognized hint-assisted victory and triggered praise.');
+  assert.strictEqual(resL4.rule.id, 'RULE_3');
+  assert.strictEqual(resL4.decision.action, 'PRAISE_EFFORT');
+  assert.strictEqual(resL4.decision.animation, 'clap');
+  console.log('✅ Test 3 Passed: Rule 3 recognized hint-assisted victory (L1–L4) and triggered praise.');
 }
 
 // Test 4: Rule 4 - Mastery attainment P(L) >= 0.85 with streaks triggers Celebration

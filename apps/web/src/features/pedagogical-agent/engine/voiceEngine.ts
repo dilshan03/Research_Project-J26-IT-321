@@ -99,7 +99,7 @@ export const VOICE_PROFILE_LIST: VoiceProfileMeta[] = [
 const MUTE_STORAGE_KEY = 'mq_pedagogical_voice_muted';
 const PROFILE_STORAGE_KEY = 'mq_pedagogical_voice_profile';
 
-const SINHALA_NUMBER_WORDS: Record<number, string> = {
+const SINHALA_BASE_NUMBERS: Record<number, string> = {
   0: 'බිංදුව',
   1: 'එක',
   2: 'දෙක',
@@ -121,20 +121,65 @@ const SINHALA_NUMBER_WORDS: Record<number, string> = {
   18: 'දහඅට',
   19: 'දහනවය',
   20: 'විස්ස',
+  30: 'තිහ',
+  40: 'හතළිහ',
+  50: 'පනහ',
+  60: 'හැට',
+  70: 'හැත්තෑව',
+  80: 'අසූව',
+  90: 'අනූව',
+  100: 'සියය',
 };
 
-const SINHALA_ADD_CONJUGATED: Record<number, string> = {
-  1: 'එකයි',
-  2: 'දෙකයි',
-  3: 'තුනයි',
-  4: 'හතරයි',
-  5: 'පහයි',
-  6: 'හයයි',
-  7: 'හතයි',
-  8: 'අටයි',
-  9: 'නවයයි',
-  10: 'දහයයි',
+const SINHALA_TENS_PREFIX: Record<number, string> = {
+  20: 'විසි',
+  30: 'තිස්',
+  40: 'හතළිස්',
+  50: 'පනස්',
+  60: 'හැට',
+  70: 'හැත්තෑ',
+  80: 'අසූ',
+  90: 'අනූ',
 };
+
+export function numberToSinhalaWord(n: number): string {
+  const num = Math.round(n);
+  if (SINHALA_BASE_NUMBERS[num] !== undefined) {
+    return SINHALA_BASE_NUMBERS[num];
+  }
+  if (num > 20 && num < 100) {
+    const tens = Math.floor(num / 10) * 10;
+    const ones = num % 10;
+    const prefix = SINHALA_TENS_PREFIX[tens];
+    const oneWord = SINHALA_BASE_NUMBERS[ones];
+    if (prefix && oneWord) {
+      return `${prefix} ${oneWord}`;
+    }
+  }
+  return String(num);
+}
+
+function conjugateSinhalaAddend(n: number): string {
+  const w = numberToSinhalaWord(n);
+  return `${w}යි`;
+}
+
+function conjugateSinhalaAblative(n: number): string {
+  const stemMap: Record<number, string> = {
+    1: 'එකෙන්',
+    2: 'දෙකෙන්',
+    3: 'තුනෙන්',
+    4: 'හතරෙන්',
+    5: 'පහෙන්',
+    6: 'හයෙන්',
+    7: 'හතෙන්',
+    8: 'අටෙන්',
+    9: 'නවයෙන්',
+    10: 'දහයෙන්',
+  };
+  if (stemMap[n]) return stemMap[n];
+  return `${numberToSinhalaWord(n)}න්`;
+}
 
 const rawMp3Cache = new Map<string, ArrayBuffer>();
 const decodedBufferCache = new Map<string, AudioBuffer>();
@@ -207,71 +252,127 @@ export function persistVoiceProfile(profileId: VoiceProfileId): void {
 export function normalizeSinhalaMathSpeech(rawText: string): string {
   const s = rawText
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
-    .replace(/1\s*,\s*2\s*,\s*3\s*\.{0,3}/g, 'එක, දෙක, තුන, ')
+    .replace(/1\s*,\s*2\s*,\s*3\s*\.{0,4}/g, 'එක, දෙක, තුන, ')
     .replace(/\(\s*[+-]\s*\)/g, ' ')
-    .replace(/(\d+)\s*\+\s*(\d+)\s*=\s*(\d+)/g, (_m, aStr, bStr, cStr) => {
+    // Full addition equation: "9 + 1 = 10 යි" or "5 + 2 = 7" -> "නවයයි එකයි එකතු කළාම දහයයි"
+    .replace(/(\d+)\s*\+\s*(\d+)\s*=\s*(\d+)(?:\s*යි)?/g, (_m, aStr, bStr, cStr) => {
       const a = Number(aStr);
       const b = Number(bStr);
       const c = Number(cStr);
-      const aWord = SINHALA_ADD_CONJUGATED[a] || `${SINHALA_NUMBER_WORDS[a] || aStr} එකතු කිරීම`;
-      const bWord = SINHALA_ADD_CONJUGATED[b] || `${SINHALA_NUMBER_WORDS[b] || bStr} සමානයි`;
-      const cWord = SINHALA_NUMBER_WORDS[c] || cStr;
-      return `${aWord} ${bWord} ${cWord}`;
+      return `${conjugateSinhalaAddend(a)} ${conjugateSinhalaAddend(b)} එකතු කළාම ${numberToSinhalaWord(c)}යි`;
     })
+    // Full subtraction equation: "10 - 3 = 7 යි" -> "දහයෙන් තුනක් අඩු කළාම හතයි"
+    .replace(/(\d+)\s*-\s*(\d+)\s*=\s*(\d+)(?:\s*යි)?/g, (_m, aStr, bStr, cStr) => {
+      const a = Number(aStr);
+      const b = Number(bStr);
+      const c = Number(cStr);
+      const bQuant = b === 1 ? 'එකක්' : `${numberToSinhalaWord(b)}ක්`;
+      return `${conjugateSinhalaAblative(a)} ${bQuant} අඩු කළාම ${numberToSinhalaWord(c)}යි`;
+    })
+    // Partial addition expression: "4 + 5" -> "හතරයි පහයි"
     .replace(/(\d+)\s*\+\s*(\d+)/g, (_m, aStr, bStr) => {
       const a = Number(aStr);
       const b = Number(bStr);
-      const aWord = SINHALA_ADD_CONJUGATED[a] || (SINHALA_NUMBER_WORDS[a] || aStr);
-      const bWord = SINHALA_ADD_CONJUGATED[b] || (SINHALA_NUMBER_WORDS[b] || bStr);
-      return `${aWord} ${bWord}`;
+      return `${conjugateSinhalaAddend(a)} ${conjugateSinhalaAddend(b)}`;
     })
+    .replace(/(\d+)\s*%/g, (_m, nStr) => `සියයට ${numberToSinhalaWord(Number(nStr))}`)
     .replace(/\+/g, ' එකතු කිරීම ')
     .replace(/=/g, ' සමානයි ')
-    // Join Sinhala postpositions smoothly onto numbers ("8 ට" -> "අටට", "5 න්" -> "පහෙන්", "4 යි" -> "හතරයි", "10 ම" -> "දහයම")
-    .replace(/(\d+)\s*ට/g, (_m, nStr) => {
-      const w = SINHALA_NUMBER_WORDS[Number(nStr)];
-      return w ? `${w}ට` : `${nStr}ට`;
-    })
-    .replace(/(\d+)\s*න්/g, (_m, nStr) => {
+    // Join Sinhala postpositions smoothly onto numbers without ASCII-only \b bugs
+    .replace(/(\d+)\s*වෙනි/g, (_m, nStr) => {
       const n = Number(nStr);
-      const stemMap: Record<number, string> = {
-        1: 'එකෙන්',
-        2: 'දෙකෙන්',
-        3: 'තුනෙන්',
-        4: 'හතරෙන්',
-        5: 'පහෙන්',
-        6: 'හයෙන්',
-        7: 'හතෙන්',
-        8: 'අටෙන්',
-        9: 'නවයෙන්',
-        10: 'දහයෙන්',
-      };
-      if (stemMap[n]) return stemMap[n];
-      const w = SINHALA_NUMBER_WORDS[n];
-      return w ? `${w}න්` : `${nStr}න්`;
+      if (n === 1) return 'පළවෙනි';
+      if (n === 2) return 'දෙවෙනි';
+      if (n === 3) return 'තුන්වෙනි';
+      if (n === 4) return 'හතරවෙනි';
+      return `${numberToSinhalaWord(n)} වෙනි`;
     })
-    .replace(/(\d+)\s*යි/g, (_m, nStr) => {
-      const w = SINHALA_NUMBER_WORDS[Number(nStr)];
-      return w ? `${w}යි` : `${nStr}යි`;
+    .replace(/(\d+)\s*වැනි/g, (_m, nStr) => {
+      const n = Number(nStr);
+      if (n === 1) return 'පළමුවැනි';
+      if (n === 2) return 'දෙවැනි';
+      if (n === 3) return 'තුන්වැනි';
+      return `${numberToSinhalaWord(n)} වැනි`;
     })
-    .replace(/(\d+)\s*ම\b/g, (_m, nStr) => {
-      const w = SINHALA_NUMBER_WORDS[Number(nStr)];
-      return w ? `${w}ම` : `${nStr}ම`;
-    })
+    .replace(/(\d+)\s*කට/g, (_m, nStr) => `${numberToSinhalaWord(Number(nStr))}කට`)
+    .replace(/(\d+)\s*කින්/g, (_m, nStr) => `${numberToSinhalaWord(Number(nStr))}කින්`)
+    .replace(/(\d+)\s*ට/g, (_m, nStr) => `${numberToSinhalaWord(Number(nStr))}ට`)
+    .replace(/(\d+)\s*න්/g, (_m, nStr) => conjugateSinhalaAblative(Number(nStr)))
+    .replace(/(\d+)\s*යි/g, (_m, nStr) => `${numberToSinhalaWord(Number(nStr))}යි`)
+    .replace(/(\d+)\s*ම(?=\s|[,.;:!?]|$)/g, (_m, nStr) => `${numberToSinhalaWord(Number(nStr))}ම`)
     .replace(/(\d+)\s*ක්/g, (_m, nStr) => {
       const n = Number(nStr);
       if (n === 1) return 'එකක්';
-      const w = SINHALA_NUMBER_WORDS[n];
-      return w ? `${w}ක්` : `${nStr}ක්`;
+      return `${numberToSinhalaWord(n)}ක්`;
     })
-    .replace(/\b(\d{1,2})\b/g, (m, nStr) => {
+    // Convert any remaining standalone numbers (0..100) into natural Sinhala words
+    .replace(/(^|[^\d])(\d{1,3})(?!\d)/g, (m, prefix, nStr) => {
       const n = Number(nStr);
-      return SINHALA_NUMBER_WORDS[n] ?? m;
+      if (n >= 0 && n <= 100) {
+        return `${prefix}${numberToSinhalaWord(n)}`;
+      }
+      return m;
     })
+    // CRITICAL: Replace sentence-ending punctuation (. ! ? ...) with a comma pause so upstream TTS
+    // emits 1 unbroken MP3 stream instead of multi-LAME concatenated streams truncated by decodeAudioData!
+    .replace(/[.!?…;:—–/]+/g, ', ')
+    .replace(/["'“”‘’]/g, ' ')
     .replace(/\s+/g, ' ')
+    .replace(/(?:\s*,\s*){2,}/g, ', ')
+    .replace(/^[,\s]+|[,\s]+$/g, '')
     .trim();
 
   return s;
+}
+
+/**
+ * Splits very long Sinhala paragraphs into safe <=135-char comma clauses so every clause
+ * is guaranteed to synthesize as a single complete MP3 stream and stitch seamlessly.
+ */
+function splitIntoSafeClauses(normalizedText: string, maxLen = 135): string[] {
+  if (normalizedText.length <= maxLen) {
+    return [normalizedText];
+  }
+  const parts = normalizedText
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const chunks: string[] = [];
+  let current = '';
+  for (const part of parts) {
+    if (!current) {
+      current = part;
+    } else if (`${current}, ${part}`.length <= maxLen) {
+      current = `${current}, ${part}`;
+    } else {
+      chunks.push(current);
+      current = part;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks.length > 0 ? chunks : [normalizedText];
+}
+
+function concatAudioBuffers(ctx: AudioContext, buffers: AudioBuffer[], pauseSec = 0.07): AudioBuffer {
+  if (buffers.length === 1) return buffers[0];
+  const sampleRate = buffers[0].sampleRate;
+  const channels = Math.max(...buffers.map((b) => b.numberOfChannels));
+  const pauseSamples = Math.round(sampleRate * pauseSec);
+  const totalLength =
+    buffers.reduce((acc, b) => acc + b.length, 0) + pauseSamples * (buffers.length - 1);
+
+  const merged = ctx.createBuffer(channels, totalLength, sampleRate);
+  for (let ch = 0; ch < channels; ch++) {
+    const out = merged.getChannelData(ch);
+    let offset = 0;
+    for (let i = 0; i < buffers.length; i++) {
+      const buf = buffers[i];
+      const src = buf.getChannelData(Math.min(ch, buf.numberOfChannels - 1));
+      out.set(src, offset);
+      offset += buf.length + (i < buffers.length - 1 ? pauseSamples : 0);
+    }
+  }
+  return merged;
 }
 
 export function stopActiveSinhalaVoice(): void {
@@ -365,7 +466,7 @@ function playBufferWithVoiceProfile(
   eqFilter.gain.value = profile.filterGainDb;
 
   const masterGain = ctx.createGain();
-  masterGain.gain.value = 1.0;
+  masterGain.gain.value = 1.05;
 
   source.connect(eqFilter);
   eqFilter.connect(masterGain);
@@ -515,10 +616,13 @@ export async function speakSinhala(options: {
     lastSpokenNaturalText = spokenText;
   }
 
-  const rawBytes = await fetchLiveSinhalaMp3Bytes(spokenText);
+  const clauses = splitIntoSafeClauses(spokenText);
+  const rawBuffers = await Promise.all(clauses.map((c) => fetchLiveSinhalaMp3Bytes(c)));
   if (myToken !== activeRequestToken) return;
 
-  if (rawBytes) {
+  const validRawBuffers = rawBuffers.filter((b): b is ArrayBuffer => b !== null);
+
+  if (validRawBuffers.length === clauses.length && validRawBuffers.length > 0) {
     if (ctx) {
       if (ctx.state === 'suspended') {
         try {
@@ -531,17 +635,27 @@ export async function speakSinhala(options: {
 
       if (ctx.state === 'running') {
         try {
-          let decoded = decodedBufferCache.get(spokenText);
-          if (!decoded) {
-            decoded = await ctx.decodeAudioData(rawBytes.slice(0));
-            if (decodedBufferCache.size > 120) {
+          let mergedDecoded = decodedBufferCache.get(spokenText);
+          if (!mergedDecoded) {
+            const decodedParts: AudioBuffer[] = [];
+            for (let i = 0; i < clauses.length; i++) {
+              const clauseKey = clauses[i];
+              let part = decodedBufferCache.get(clauseKey);
+              if (!part) {
+                part = await ctx.decodeAudioData(validRawBuffers[i].slice(0));
+                decodedBufferCache.set(clauseKey, part);
+              }
+              decodedParts.push(part);
+            }
+            mergedDecoded = concatAudioBuffers(ctx, decodedParts);
+            if (decodedBufferCache.size > 140) {
               const oldest = decodedBufferCache.keys().next().value;
               if (oldest) decodedBufferCache.delete(oldest);
             }
-            decodedBufferCache.set(spokenText, decoded);
+            decodedBufferCache.set(spokenText, mergedDecoded);
           }
           if (myToken !== activeRequestToken) return;
-          playBufferWithVoiceProfile(decoded, voiceProfile, ctx, delaySec);
+          playBufferWithVoiceProfile(mergedDecoded, voiceProfile, ctx, delaySec);
           return;
         } catch {
           // fall through to HTML5 Audio Blob fallback
@@ -550,7 +664,7 @@ export async function speakSinhala(options: {
     }
 
     // Safety fallback if Web Audio context wasn't unlocked yet
-    if (playHtmlAudioBlobFallback(rawBytes, voiceProfile)) {
+    if (playHtmlAudioBlobFallback(validRawBuffers[0], voiceProfile)) {
       return;
     }
   }
@@ -566,7 +680,7 @@ export function speakSinhalaNumber(
   voiceProfile: VoiceProfileId = getInitialVoiceProfile()
 ): void {
   if (muted || num < 0) return;
-  const word = SINHALA_NUMBER_WORDS[Math.round(num)] || String(Math.round(num));
+  const word = numberToSinhalaWord(Math.round(num));
   speakSinhala({
     text: word,
     muted,
@@ -581,7 +695,7 @@ export function replayLastSinhalaVoice(
   voiceProfile: VoiceProfileId = getInitialVoiceProfile()
 ): boolean {
   if (muted) return false;
-  const phrase = lastSpokenNaturalText || 'හායි! අපි ගණන් හදමු!';
+  const phrase = lastSpokenNaturalText || 'හායි, අපි ගණන් හදමු';
   speakSinhala({
     text: phrase,
     muted: false,

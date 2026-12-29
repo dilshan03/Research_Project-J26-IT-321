@@ -524,7 +524,13 @@ const MAX_TTS_CACHE_ITEMS = 160;
  */
 export function streamLiveSinhalaTTS(req, res) {
   try {
-    const rawText = String(req.query.text || '').trim().slice(0, 220);
+    const rawInput = String(req.query.text || '').trim().slice(0, 240);
+    // Replace sentence-splitting punctuation (. ! ? ...) with comma pauses so upstream TTS
+    // emits 1 unbroken MP3 stream instead of multi-LAME concatenated streams that WebAudio truncates
+    const rawText = rawInput
+      .replace(/[.!?…;:—–]+/g, ', ')
+      .replace(/(?:,\s*){2,}/g, ', ')
+      .replace(/^[,\s]+|[,\s]+$/g, '');
     if (!rawText) {
       return res.status(400).json({ success: false, error: 'Missing required query parameter: text' });
     }

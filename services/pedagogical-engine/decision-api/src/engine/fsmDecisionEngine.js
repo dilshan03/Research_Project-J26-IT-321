@@ -161,7 +161,7 @@ export const FSM_RULES = [
     targetHintLevel: 1,
     hintPolicy: 'Hold at Level 1 (Cognitive brake before full scaffolding)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'පොඩ්ඩක් ඉන්න, හෙමින් බලමු!',
+    messageSinhala: 'කලබල නැතුව, ප්‍රශ්නය හෙමින් බලමු!',
     condition: (ctx) => ctx.isImpulsive === true
   },
 
@@ -181,7 +181,7 @@ export const FSM_RULES = [
     targetHintLevel: (ctx) => Math.min(4, Math.max(1, ctx.highestHintLevel || 1)),
     hintPolicy: 'Maintain active visual support: clamp(highestHintLevel, 1, 4)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'හෙමින් හුස්මක් ගමු. ඔයාට පුළුවන්!',
+    messageSinhala: 'කලබල වෙන්න එපා, හෙමින් හුස්මක් අරන් බලමු!',
     condition: (ctx) => ctx.isFrustrated === true || (ctx.consecutiveErrors >= 3 && ctx.frustrationIndex >= 0.60)
   },
 
@@ -201,7 +201,7 @@ export const FSM_RULES = [
     targetHintLevel: 0,
     hintPolicy: 'Level 0 (Re-orient focus first; AD-BKT shields mastery)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'මෙහෙ බලමු! ලකුණු අඩුවෙන්නේ නෑ!',
+    messageSinhala: 'මෙහෙ බලමුකෝ! ඔයාගේ ලකුණු ආරක්ෂිතයි!',
     condition: (ctx) =>
       (ctx.cameraPermissionGranted === true && typeof ctx.cameraAttentionScore === 'number' && ctx.cameraAttentionScore <= 0.45) ||
       (ctx.isAttentionSlip === true && ctx.inattentionIndex >= 0.55)
@@ -223,7 +223,7 @@ export const FSM_RULES = [
     targetHintLevel: 1,
     hintPolicy: 'Level 1 Warm-up Orienting Cue + EASY_SCAFFOLD difficulty',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'ආයෙත් හමුවුණා! ලේසි ගාණක් හදමු!',
+    messageSinhala: 'ආයෙත් හමුවුණා! ලේසි ගාණකින් මතක් කරගමු!',
     condition: (ctx) => ctx.revisionRecommended === true || (typeof ctx.retentionScore === 'number' && ctx.retentionScore < 0.70)
   },
 
@@ -242,28 +242,28 @@ export const FSM_RULES = [
     targetHintLevel: null,
     hintPolicy: 'None (Concept mastered; advance ZPD challenge)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'ෂා! ඔයා සුපිරියි!',
+    messageSinhala: 'ෂා! ඔයා දැන් මේ පාඩමට හරිම දක්ෂයි!',
     condition: (ctx) => ctx.bktKnowledge >= 0.85 && ctx.consecutiveCorrect >= 2
   },
 
   // PRIORITY 6: Independent Success Reinforcement (Autonomous Mastery Praise)
-  // Positive reinforcement when student answers correctly without relying on heavy scaffolding.
+  // Positive reinforcement when student answers correctly with ZERO hint scaffolding.
   {
     priority: 6,
     id: 'RULE_AUTONOMY_PRAISE',
     alias: 'RULE_INDEPENDENT_SUCCESS',
     category: 'Positive Reinforcement',
     name: 'Autonomous Success Praise',
-    description: 'Triggers when student answers correctly without heavy hint scaffolding (Hint Level <= 1). Delivers immediate positive reinforcement.',
-    formalCondition: 'lastAnswerIsCorrect == true AND highestHintLevel <= 1',
+    description: 'Triggers when student answers correctly with zero hint scaffolding (Hint Level == 0). Delivers immediate positive reinforcement.',
+    formalCondition: 'lastAnswerIsCorrect == true AND highestHintLevel == 0',
     targetState: FSM_STATES.OBSERVING,
     action: 'PRAISE_AUTONOMY',
     animation: 'correctCelebrate',
     targetHintLevel: null,
     hintPolicy: 'None (Unassisted recall expands memory stability S_t)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'ෂා! තනියමම හරි!',
-    condition: (ctx) => ctx.lastAnswerIsCorrect === true && (ctx.highestHintLevel == null || ctx.highestHintLevel <= 1)
+    messageSinhala: 'ෂා! උදව් නැතුව තනියමම හරියට හැදුවා!',
+    condition: (ctx) => ctx.lastAnswerIsCorrect === true && (ctx.highestHintLevel == null || ctx.highestHintLevel === 0)
   },
 
   // PRIORITY 7: Hint-Assisted Success Reinforcement (Effort Praise)
@@ -273,16 +273,16 @@ export const FSM_RULES = [
     alias: 'RULE_HINT_ASSISTED_SUCCESS',
     category: 'Positive Reinforcement',
     name: 'Hint-Assisted Success Reinforcement',
-    description: 'Triggers when student solves problem correctly using higher hint scaffolding (L2-L4). Praises persistence without over-attributing unassisted competence.',
-    formalCondition: 'lastAnswerIsCorrect == true AND highestHintLevel >= 2',
+    description: 'Triggers when student solves problem correctly after using agent hint scaffolding (L1-L4). Praises understanding via hints.',
+    formalCondition: 'lastAnswerIsCorrect == true AND highestHintLevel >= 1',
     targetState: FSM_STATES.OBSERVING,
     action: 'PRAISE_EFFORT',
     animation: 'clap',
     targetHintLevel: null,
     hintPolicy: 'None (Graded BKT credit weighted by hint tier)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'හරි හොඳයි! දිගටම කරමු!',
-    condition: (ctx) => ctx.lastAnswerIsCorrect === true && ctx.highestHintLevel >= 2
+    messageSinhala: 'නියමයි! උදව්වෙන් තේරුම් අරන් හරියටම හැදුවා!',
+    condition: (ctx) => ctx.lastAnswerIsCorrect === true && ctx.highestHintLevel >= 1
   },
 
   // PRIORITY 8: Knowledge-Adaptive Slip Verification (High P(L) Careless Error)
@@ -301,7 +301,7 @@ export const FSM_RULES = [
     targetHintLevel: 0,
     hintPolicy: 'Level 0 (Withhold hint to preserve self-correction agency)',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
-    messageSinhala: 'ඔයා මේක දන්නවා! ආයෙත් බලමු!',
+    messageSinhala: 'ඔයා මේක දන්නවා! පොඩි වැරදීමක්, ආයෙත් බලමු!',
     condition: (ctx) => ctx.consecutiveErrors >= 1 && ctx.bktKnowledge >= 0.65 && (ctx.highestHintLevel === 0 || ctx.highestHintLevel == null) && ctx.lastAnswerIsCorrect === false
   },
 
@@ -320,7 +320,7 @@ export const FSM_RULES = [
     targetHintLevel: 1,
     hintPolicy: 'Offer Level 1 Focus Prompt',
     cooldownPolicy: 'Throttled (12s Cooldown Guard prevents nagging)',
-    messageSinhala: 'අපි ගාණ හදමුද?',
+    messageSinhala: 'පොඩ්ඩක් හිරවුණාද? අපි එකතු වෙලා ගාණ හදමු!',
     condition: (ctx) => ctx.currentIdleTimeMs >= 15000 || ctx.inattentionIndex >= 0.65
   },
 
@@ -339,7 +339,7 @@ export const FSM_RULES = [
     targetHintLevel: 1,
     hintPolicy: 'Unlock Level 1 (Focus Prompt)',
     cooldownPolicy: 'Throttled (12s Cooldown Guard on repeated passive trigger)',
-    messageSinhala: 'මෙන්න පොඩි උදව්වක්!',
+    messageSinhala: 'කමක් නෑ! අපි පළවෙනි උදව්ව බලලා හදමු!',
     condition: (ctx) => ctx.consecutiveErrors >= 2 && ctx.highestHintLevel === 0
   },
 
@@ -358,7 +358,7 @@ export const FSM_RULES = [
     targetHintLevel: (ctx) => Math.min(4, (ctx.highestHintLevel || 0) + 1),
     hintPolicy: 'Escalate Tier: min(4, highestHintLevel + 1) (Dots -> Steps -> Guided)',
     cooldownPolicy: 'Throttled (12s Cooldown Guard on repeated passive trigger)',
-    messageSinhala: 'ඊළඟ උදව්ව බලමු!',
+    messageSinhala: 'අපි ඊළඟ උදව්වත් බලලා ලේසියෙන් හදමු!',
     condition: (ctx) => ctx.consecutiveErrors >= 2 && ctx.highestHintLevel > 0 && ctx.highestHintLevel < 4
   },
 
@@ -423,6 +423,7 @@ export class FSMDecisionEngine {
     this.currentState = FSM_STATES.OBSERVING;
     this.lastInterventionTime = 0;
     this.lastInterventionAction = null;
+    this.lastInterventionRuleId = null;
     this.interventionCount = 0;
     this.cooldownMs = cooldownMs;
     this.stateHistory = [];
@@ -483,7 +484,7 @@ export class FSMDecisionEngine {
     const timeSinceLastIntervention = now - this.lastInterventionTime;
     const isCooldownActive = timeSinceLastIntervention < this.cooldownMs;
 
-    // Direct event feedbacks bypass passive cooldown
+    // Direct answer/state event feedbacks bypass passive cooldown (only passive background idle polling is throttled)
     const isDirectEventFeedback = [
       'ENCOURAGE_PAUSE',
       'CALM_AND_REGULATE',
@@ -492,17 +493,23 @@ export class FSMDecisionEngine {
       'CELEBRATE',
       'PRAISE_AUTONOMY',
       'PRAISE_EFFORT',
-      'VERIFY_ATTENTION'
+      'VERIFY_ATTENTION',
+      'OFFER_ASSISTANCE'
     ].includes(matchedRule.action);
 
     let shouldTriggerAnimation = true;
-    if (!isDirectEventFeedback && isCooldownActive && this.lastInterventionAction === matchedRule.action) {
+    if (
+      !isDirectEventFeedback &&
+      isCooldownActive &&
+      this.lastInterventionRuleId === matchedRule.id
+    ) {
       shouldTriggerAnimation = false;
     }
 
     if (matchedRule.action !== 'IDLE_OBSERVE' && shouldTriggerAnimation) {
       this.lastInterventionTime = now;
       this.lastInterventionAction = matchedRule.action;
+      this.lastInterventionRuleId = matchedRule.id;
       this.interventionCount++;
     }
 
@@ -580,6 +587,7 @@ export class FSMDecisionEngine {
     this.currentState = FSM_STATES.OBSERVING;
     this.lastInterventionTime = 0;
     this.lastInterventionAction = null;
+    this.lastInterventionRuleId = null;
     this.interventionCount = 0;
     this.stateHistory = [];
   }

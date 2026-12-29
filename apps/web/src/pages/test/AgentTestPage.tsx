@@ -249,9 +249,15 @@ export function AgentTestPage() {
     autoIntervene: true, // Automatically triggers 3D agent reaction & speech bubble
   });
 
-  // Evaluate state when logs, camera consent/score, or simulated elapsed days changes
+  const prevLogsLenRef = useRef<number>(0);
+
+  // Evaluate state immediately on new interaction logs, and debounce slider drags (320ms) so speech isn't cut mid-drag
   useEffect(() => {
-    if (logs.length > 0) {
+    if (logs.length === 0) return;
+    const isNewLog = logs.length !== prevLogsLenRef.current;
+    prevLogsLenRef.current = logs.length;
+
+    if (isNewLog) {
       evaluateInteractions(
         logs,
         {
@@ -260,8 +266,42 @@ export function AgentTestPage() {
         },
         simulatedElapsedDays
       );
+      return;
     }
+
+    const sliderTimer = setTimeout(() => {
+      evaluateInteractions(
+        logs,
+        {
+          cameraPermissionGranted,
+          cameraAttentionScore,
+        },
+        simulatedElapsedDays
+      );
+    }, 320);
+    return () => clearTimeout(sliderTimer);
   }, [logs, cameraPermissionGranted, cameraAttentionScore, simulatedElapsedDays, evaluateInteractions]);
+
+  // Live 15s Inactivity Watchdog -> Triggers FSM Rule 2 (ATTENTION_REDIRECT: wave + gentle Sinhala prompt)
+  useEffect(() => {
+    if (isSessionComplete || feedback === 'correct') return;
+    const idleTimer = setTimeout(() => {
+      triggerFSMContext({
+        currentIdleTimeMs: 16000,
+        consecutiveErrors: 0,
+        bktKnowledge: bktComparison.hintAwareKnowledge,
+      });
+    }, 15000);
+    return () => clearTimeout(idleTimer);
+  }, [
+    isSessionComplete,
+    feedback,
+    currentQuestionIdx,
+    selectedOption,
+    currentHintLevel,
+    bktComparison.hintAwareKnowledge,
+    triggerFSMContext,
+  ]);
 
   const goToQuestion = (nextIdx: number) => {
     if (autoAdvanceTimerRef.current) {
@@ -292,27 +332,34 @@ export function AgentTestPage() {
 
     if (isCorrect) {
       setFeedback('correct');
-      onGameEvent('CORRECT_ANSWER');
 
       if (!completedSteps.includes(question.stepNumber)) {
         setCompletedSteps((prev) => [...prev, question.stepNumber]);
       }
 
-      // Auto-advance to the next question after 1.3s so calculations proceed across all 10 questions
+      // Speech-aware auto-advance: wait at least 2.4s AND until Sinhala praise finishes speaking (max 6.8s guard)
       if (autoAdvanceTimerRef.current) {
         clearTimeout(autoAdvanceTimerRef.current);
       }
-      autoAdvanceTimerRef.current = setTimeout(() => {
+      const startedAt = Date.now();
+      const checkReadyToAdvance = () => {
+        const elapsed = Date.now() - startedAt;
+        if (useAgentStore.getState().isSpeaking && elapsed < 6800) {
+          autoAdvanceTimerRef.current = setTimeout(checkReadyToAdvance, 220);
+          return;
+        }
         if (currentQuestionIdx < TEST_QUESTIONS.length - 1) {
           goToQuestion(currentQuestionIdx + 1);
         } else {
           setIsSessionComplete(true);
           useAgentStore.getState().playMicroSound('session_win');
         }
-      }, 2200);
+      };
+      autoAdvanceTimerRef.current = setTimeout(checkReadyToAdvance, 2400);
     } else {
       setFeedback('wrong');
-      onGameEvent('WRONG_ANSWER');
+      // Let useLearnerState's 12-Rule FSM handle wrong answers (RULE_5 Impulse Brake,
+      // RULE_KNOWLEDGE_SLIP, RULE_1/RULE_6 Hint Scaffolding, RULE_FRUSTRATION, or 1st-error retry)
     }
   };
 
@@ -417,6 +464,24 @@ export function AgentTestPage() {
         responseTimeMs: 3500,
         idleTimeBeforeFirstActionMs: 1000,
         remainingTimeMs: 26500,
+        timeLimitMs: 30000,
+        timestamp: new Date().toISOString(),
+      },
+      {
+        id: 'sim_err3_' + Math.random().toString(36).substring(2, 7),
+        sessionId: 'sess_adhd_study_01',
+        studentId: 'student_trial_01',
+        questionId: question.id,
+        concept: question.concept,
+        eventType: 'ANSWER_SUBMIT',
+        attemptNumber: 3,
+        selectedAnswer: question.options[0],
+        isCorrect: false,
+        hintLevelReached: 1,
+        totalHintsRequested: 1,
+        responseTimeMs: 3200,
+        idleTimeBeforeFirstActionMs: 900,
+        remainingTimeMs: 26800,
         timeLimitMs: 30000,
         timestamp: new Date().toISOString(),
       },
@@ -1618,7 +1683,9 @@ export function AgentTestPage() {
                             <td style={{ padding: '9px 10px', textAlign: 'center' }}>
                               <button
                                 type="button"
-                                onClick={() => triggerFSMContext(r.sampleTriggerContext)}
+                                onClick={() =>
+                                  triggerFSMContext(r.sampleTriggerContext, { forceSpeak: true })
+                                }
                                 style={{
                                   padding: '4px 10px',
                                   borderRadius: '6px',

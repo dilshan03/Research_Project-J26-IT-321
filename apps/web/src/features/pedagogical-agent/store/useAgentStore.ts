@@ -59,6 +59,7 @@ interface AgentState {
   playAction: (actionName: AgentActionName, options?: AgentActionOptions) => void;
   triggerGameEvent: (event: GameEvent, customDuration?: number) => void;
   requestNextHint: (spokenHintText?: string) => HintLevel;
+  setHintLevel: (level: HintLevel) => void;
   resetHints: () => void;
   finishAnimationToIdle: () => void;
   stopAction: () => void;
@@ -144,6 +145,11 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       spokenText: spokenHintText,
     });
     return nextLevel;
+  },
+
+  setHintLevel: (level: HintLevel) => {
+    const clamped = Math.max(0, Math.min(4, level)) as HintLevel;
+    set({ currentHintLevel: clamped });
   },
 
   resetHints: () => {

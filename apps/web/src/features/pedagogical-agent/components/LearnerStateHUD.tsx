@@ -18,7 +18,7 @@ export interface LearnerStateHUDProps {
   onSimulateFocusedFlow?: () => void;
   onSimulateHintAssisted?: () => void;
   onSimulateRapidAttentionSlip?: () => void;
-  onTriggerFSMRule?: (context: Record<string, any>) => void;
+  onTriggerFSMRule?: (context: Record<string, any>, options?: { forceSpeak?: boolean }) => void;
   compact?: boolean;
   style?: React.CSSProperties;
 }
@@ -557,7 +557,7 @@ export const LearnerStateHUD: React.FC<LearnerStateHUDProps> = ({
                       {onTriggerFSMRule && (
                         <button
                           type="button"
-                          onClick={() => onTriggerFSMRule(ruleItem.sampleTriggerContext)}
+                          onClick={() => onTriggerFSMRule(ruleItem.sampleTriggerContext, { forceSpeak: true })}
                           style={{
                             padding: '2px 7px',
                             borderRadius: '5px',

@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { InteractionEvent, LearnerState, BKTComparisonState, FSMDecision, FSMState } from '../types/telemetry.types';
-import type { AgentActionName } from '../types/agent.types';
+import type { AgentActionName, HintLevel } from '../types/agent.types';
 import { useAgentStore } from '../store/useAgentStore';
-import { evaluateClientFallbackFSM } from '../engine/fsmRuleCatalogue';
+import { FORMAL_FSM_RULES, evaluateClientFallbackFSM } from '../engine/fsmRuleCatalogue';
 
 export interface UseLearnerStateProps {
   studentId?: string;
@@ -63,8 +63,10 @@ export function useLearnerState({
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const playAction = useAgentStore((state) => state.playAction);
+  const setHintLevel = useAgentStore((state) => state.setHintLevel);
   const currentFsmStateRef = useRef<FSMState>('OBSERVING');
   const lastIntervenedEventIdRef = useRef<string>('');
+  const lastContextSignatureRef = useRef<string>('');
 
   /**
    * Computes Standard BKT, AD-BKT (Step 3: Attention-Disentangled Slip Protection),
@@ -217,29 +219,76 @@ export function useLearnerState({
    * Directly triggers and evaluates an arbitrary context on the FSM Decision Engine
    */
   const triggerFSMContext = useCallback(
-    async (context: Record<string, any>, options: { silent?: boolean } = {}) => {
-      const applyAndAnimate = (decisionPayload: FSMDecision, shouldAnimate = true) => {
+    async (
+      context: Record<string, any>,
+      options: { silent?: boolean; forceSpeak?: boolean } = {}
+    ) => {
+      const applyAndAnimate = (rawPayload: FSMDecision, shouldAnimate = true) => {
+        // Sync dialogue & metadata with updated client FORMAL_FSM_RULES (handles un-restarted Port 5002 process smoothly)
+        const localEval = evaluateClientFallbackFSM(context, currentFsmStateRef.current);
+        const catalogueEntry = FORMAL_FSM_RULES.find((r) => r.id === localEval.rule.id);
+        const decisionPayload: FSMDecision = {
+          ...rawPayload,
+          fsmState: localEval.fsmState,
+          rule: localEval.rule,
+          decision: {
+            ...rawPayload.decision,
+            ...localEval.decision,
+            messageSinhala: catalogueEntry?.messageSinhala || localEval.decision.messageSinhala,
+          },
+          explainableRationale: localEval.explainableRationale || rawPayload.explainableRationale,
+        };
+
         currentFsmStateRef.current = decisionPayload.fsmState;
         setFsmDecision(decisionPayload);
+
+        // Auto-unlock / escalate HintBoard when FSM Scaffolding Rules (RULE_1 / RULE_6 / RULE_FRUSTRATION) fire!
         if (
           !options.silent &&
           autoIntervene &&
-          decisionPayload.decision?.action !== 'IDLE_OBSERVE' &&
-          shouldAnimate
+          decisionPayload.decision?.targetHintLevel &&
+          decisionPayload.decision.targetHintLevel > 0 &&
+          (decisionPayload.decision.autoOpenHint ||
+            decisionPayload.fsmState === 'FRUSTRATION_REGULATION')
         ) {
-          let targetAction: AgentActionName = 'thinking';
-          const anim = decisionPayload.decision.animation;
-          if (anim === 'wave') targetAction = 'wave';
-          else if (anim === 'thinking') targetAction = 'thinking';
-          else if (anim === 'clap') targetAction = 'clap';
-          else if (anim === 'correctCelebrate') targetAction = 'correctCelebrate';
-          else if (anim === 'encourage') targetAction = 'encourage';
-
-          playAction(targetAction, {
-            message: decisionPayload.decision.messageSinhala,
-            duration: 3.5
-          });
+          const curLvl = useAgentStore.getState().currentHintLevel;
+          const nextTarget = decisionPayload.decision.targetHintLevel as HintLevel;
+          if (nextTarget > curLvl) {
+            setHintLevel(nextTarget);
+          }
         }
+
+        const effectiveShouldAnimate = Boolean(options.forceSpeak || shouldAnimate);
+
+        if (!options.silent && (autoIntervene || options.forceSpeak) && effectiveShouldAnimate) {
+          if (decisionPayload.decision?.action !== 'IDLE_OBSERVE' || options.forceSpeak) {
+            let targetAction: AgentActionName = 'thinking';
+            const anim = decisionPayload.decision.animation;
+            if (anim === 'wave') targetAction = 'wave';
+            else if (anim === 'thinking') targetAction = 'thinking';
+            else if (anim === 'clap') targetAction = 'clap';
+            else if (anim === 'correctCelebrate') targetAction = 'correctCelebrate';
+            else if (anim === 'encourage') targetAction = 'encourage';
+            else if (anim === 'smallHint') targetAction = 'smallHint';
+            else if (anim === 'guidedHint') targetAction = 'guidedHint';
+            else if (anim === 'stepByStep') targetAction = 'stepByStep';
+            else if (anim === 'explain') targetAction = 'explain';
+            else if (anim === 'idle' && options.forceSpeak) targetAction = 'wave';
+
+            playAction(targetAction, {
+              message: decisionPayload.decision.messageSinhala,
+              spokenText: decisionPayload.decision.messageSinhala,
+              duration: 3.8
+            });
+          } else if (context.lastAnswerIsCorrect === false) {
+            // 1st calm wrong attempt at low mastery (<65%): gentle non-punitive retry encouragement
+            playAction('tryAgain', {
+              duration: 3.0
+            });
+          }
+        }
+
+        return decisionPayload;
       };
 
       try {
@@ -252,8 +301,12 @@ export function useLearnerState({
         if (res.ok) {
           const data = await res.json();
           if (data.success) {
-            applyAndAnimate(data, data.decision?.shouldTriggerAnimation !== false);
-            return data;
+            // Bypass passive cooldown for all direct answer/state feedback rules; only throttle repeated passive RULE_2 idle checks
+            const isPassiveIdleOnly = data.rule?.id === 'RULE_2' && !options.forceSpeak;
+            const allowAnim = isPassiveIdleOnly
+              ? data.decision?.shouldTriggerAnimation !== false
+              : true;
+            return applyAndAnimate(data, allowAnim);
           }
         }
       } catch (err) {
@@ -262,10 +315,9 @@ export function useLearnerState({
 
       // Seamless client-side fallback matching formal 12-rule catalogue
       const fallbackResult = evaluateClientFallbackFSM(context, currentFsmStateRef.current);
-      applyAndAnimate(fallbackResult, true);
-      return fallbackResult;
+      return applyAndAnimate(fallbackResult, true);
     },
-    [autoIntervene, playAction]
+    [autoIntervene, playAction, setHintLevel]
   );
 
   /**
@@ -280,19 +332,39 @@ export function useLearnerState({
       if (!interactions || interactions.length === 0) return null;
 
       const newestEvent = interactions[interactions.length - 1];
+      const hasActiveCameraAlert =
+        Boolean(cameraTelemetry?.cameraPermissionGranted) &&
+        typeof cameraTelemetry?.cameraAttentionScore === 'number' &&
+        cameraTelemetry.cameraAttentionScore <= 0.45;
+      const hasElapsedDecay = Number(elapsedDaysOverride) > 0;
+
       const isPassiveQuestionLoad =
         newestEvent?.eventType === 'QUESTION_VIEW' &&
         !newestEvent.idleTimeBeforeFirstActionMs &&
         !newestEvent.responseTimeMs;
 
-      // Do not overwrite active BKT/FSM state on passive question view loads
-      if (isPassiveQuestionLoad) {
+      // Do not overwrite active BKT/FSM state on passive question view loads UNLESS camera drift or forgetting decay is active
+      if (isPassiveQuestionLoad && !hasActiveCameraAlert && !hasElapsedDecay) {
         return null;
       }
 
       // 1. Update AD-BKT & Retention comparative model across all answered questions (Steps 3 & 4)
       const bktResult = computeBKTComparison(interactions, elapsedDaysOverride);
       setBktComparison(bktResult);
+
+      const isNewEvent = newestEvent?.id !== lastIntervenedEventIdRef.current;
+      const contextSig = `${newestEvent?.id || ''}|cam:${Boolean(
+        cameraTelemetry?.cameraPermissionGranted
+      )}:${hasActiveCameraAlert ? 'low' : 'ok'}|rev:${Boolean(bktResult.revisionRecommended)}`;
+      const isNewEnvironmentalTrigger =
+        !isNewEvent &&
+        contextSig !== lastContextSignatureRef.current &&
+        (hasActiveCameraAlert || bktResult.revisionRecommended);
+
+      if (newestEvent?.id) {
+        lastIntervenedEventIdRef.current = newestEvent.id;
+      }
+      lastContextSignatureRef.current = contextSig;
 
       try {
         setIsLoading(true);
@@ -311,43 +383,38 @@ export function useLearnerState({
           setLearnerState(state);
 
           // 3. Evaluate FSM Decision Engine with full learner and BKT metrics
-          const actionable = interactions.filter(
-            (ev) =>
-              ev.eventType !== 'QUESTION_VIEW' ||
-              (ev.idleTimeBeforeFirstActionMs && ev.idleTimeBeforeFirstActionMs > 0) ||
-              (ev.responseTimeMs && ev.responseTimeMs > 0)
-          );
-          const lastEvent =
-            actionable.length > 0
-              ? actionable[actionable.length - 1]
-              : interactions[interactions.length - 1];
+          const isExplicitHintEvent = newestEvent?.eventType === 'HINT_REQUEST' && isNewEvent;
+          // Only attach lastAnswerIsCorrect when THIS evaluation is for a brand-new ANSWER_SUBMIT
           const lastIsCorrect =
-            lastEvent?.eventType === 'ANSWER_SUBMIT' ? lastEvent.isCorrect : null;
+            isNewEvent && newestEvent?.eventType === 'ANSWER_SUBMIT'
+              ? newestEvent.isCorrect
+              : null;
 
-          const isExplicitHintEvent = newestEvent?.eventType === 'HINT_REQUEST';
-          const alreadyIntervenedForEvent = newestEvent?.id === lastIntervenedEventIdRef.current;
-          // Note: Arena already plays immediate CORRECT_ANSWER praise chime & voice; only override on mastery milestone (>=85%)
-          const isOrdinaryCorrectSolve =
-            newestEvent?.eventType === 'ANSWER_SUBMIT' &&
-            newestEvent?.isCorrect === true &&
-            bktResult.hintAwareKnowledge < 0.85;
-
-          if (newestEvent?.id) {
-            lastIntervenedEventIdRef.current = newestEvent.id;
-          }
+          const effectiveHighestHint = Math.max(
+            state.metrics.highestHintLevel || 0,
+            isNewEvent ? newestEvent?.hintLevelReached || 0 : 0,
+            useAgentStore.getState().currentHintLevel || 0
+          );
 
           const fsmContext = {
-            consecutiveErrors: state.metrics.consecutiveErrors,
-            consecutiveCorrect: state.metrics.consecutiveCorrect,
-            highestHintLevel: state.metrics.highestHintLevel,
-            currentIdleTimeMs: lastEvent?.idleTimeBeforeFirstActionMs || 0,
+            consecutiveErrors: isNewEvent || !isPassiveQuestionLoad ? state.metrics.consecutiveErrors : 0,
+            consecutiveCorrect: isNewEvent || !isPassiveQuestionLoad ? state.metrics.consecutiveCorrect : 0,
+            highestHintLevel: effectiveHighestHint,
+            currentIdleTimeMs: isNewEvent ? newestEvent?.idleTimeBeforeFirstActionMs || 0 : 0,
             inattentionIndex: state.metrics.inattentionIndex,
             frustrationIndex: state.metrics.frustrationIndex,
-            isImpulsive: state.flags.isImpulsive,
+            isImpulsive: isNewEvent ? state.flags.isImpulsive : false,
             // Reserve acute frustration co-regulation for 3+ consecutive errors so 2 errors trigger Hint Scaffolding (P10/P11)
-            isFrustrated: state.metrics.consecutiveErrors >= 3 || state.metrics.frustrationIndex >= 0.85,
-            isAttentionSlip: Boolean(state.flags.isAttentionSlip || state.attentionFusion?.isAttentionSlip || bktResult.masteryProtected),
-            cameraPermissionGranted: Boolean(cameraTelemetry?.cameraPermissionGranted ?? state.attentionFusion?.cameraPermissionGranted),
+            isFrustrated:
+              isNewEvent &&
+              (state.metrics.consecutiveErrors >= 3 || state.metrics.frustrationIndex >= 0.85),
+            isAttentionSlip: Boolean(
+              (isNewEvent && (state.flags.isAttentionSlip || state.attentionFusion?.isAttentionSlip)) ||
+                bktResult.masteryProtected
+            ),
+            cameraPermissionGranted: Boolean(
+              cameraTelemetry?.cameraPermissionGranted ?? state.attentionFusion?.cameraPermissionGranted
+            ),
             cameraAttentionScore: cameraTelemetry?.cameraAttentionScore ?? null,
             retentionScore: bktResult.retentionScore ?? 1.0,
             memoryStability: bktResult.memoryStability ?? 3.0,
@@ -357,14 +424,72 @@ export function useLearnerState({
             bktKnowledge: bktResult.hintAwareKnowledge
           };
 
-          // Never overwrite explicit Hint audio, duplicate re-renders, or ordinary correct-answer celebration!
           const shouldStaySilent =
-            isExplicitHintEvent || alreadyIntervenedForEvent || isOrdinaryCorrectSolve;
+            isExplicitHintEvent || (!isNewEvent && !isNewEnvironmentalTrigger);
           await triggerFSMContext(fsmContext, { silent: shouldStaySilent });
           return state;
         }
       } catch (err) {
         console.warn('[useLearnerState] Backend evaluation fallback:', (err as Error).message);
+
+        // Client-side resilience fallback so FSM gameplay reactions work even if Port 5002 is offline
+        let consecutiveErrors = 0;
+        let consecutiveCorrect = 0;
+        let highestHintLevel = 0;
+        for (const ev of interactions) {
+          if (ev.eventType === 'QUESTION_VIEW' && !ev.idleTimeBeforeFirstActionMs && !ev.responseTimeMs) {
+            highestHintLevel = 0;
+            continue;
+          }
+          if (ev.eventType === 'HINT_REQUEST') {
+            highestHintLevel = Math.max(highestHintLevel, ev.hintLevelReached || 0);
+          } else if (ev.eventType === 'ANSWER_SUBMIT') {
+            highestHintLevel = Math.max(highestHintLevel, ev.hintLevelReached || 0);
+            if (ev.isCorrect) {
+              consecutiveCorrect++;
+              consecutiveErrors = 0;
+            } else {
+              consecutiveErrors++;
+              consecutiveCorrect = 0;
+            }
+          }
+        }
+
+        const isExplicitHintEvent = newestEvent?.eventType === 'HINT_REQUEST' && isNewEvent;
+        const lastIsCorrect =
+          isNewEvent && newestEvent?.eventType === 'ANSWER_SUBMIT' ? newestEvent.isCorrect : null;
+        const rtMs = newestEvent?.responseTimeMs || 5000;
+        const isImpulsive = isNewEvent && lastIsCorrect === false && rtMs > 0 && rtMs < 1500;
+        const effectiveHighestHint = Math.max(
+          highestHintLevel,
+          useAgentStore.getState().currentHintLevel || 0
+        );
+
+        await triggerFSMContext(
+          {
+            consecutiveErrors: isNewEvent || !isPassiveQuestionLoad ? consecutiveErrors : 0,
+            consecutiveCorrect: isNewEvent || !isPassiveQuestionLoad ? consecutiveCorrect : 0,
+            highestHintLevel: effectiveHighestHint,
+            currentIdleTimeMs: isNewEvent ? newestEvent?.idleTimeBeforeFirstActionMs || 0 : 0,
+            inattentionIndex:
+              cameraTelemetry?.cameraPermissionGranted && typeof cameraTelemetry.cameraAttentionScore === 'number'
+                ? Math.max(0, Math.min(1, 1 - cameraTelemetry.cameraAttentionScore))
+                : 0.1,
+            frustrationIndex: Math.min(1, consecutiveErrors * 0.3),
+            isImpulsive,
+            isFrustrated: isNewEvent && consecutiveErrors >= 3,
+            isAttentionSlip: Boolean(bktResult.masteryProtected),
+            cameraPermissionGranted: Boolean(cameraTelemetry?.cameraPermissionGranted),
+            cameraAttentionScore: cameraTelemetry?.cameraAttentionScore ?? null,
+            retentionScore: bktResult.retentionScore ?? 1.0,
+            memoryStability: bktResult.memoryStability ?? 3.0,
+            elapsedDays: bktResult.elapsedDays ?? elapsedDaysOverride,
+            revisionRecommended: Boolean(bktResult.revisionRecommended),
+            lastAnswerIsCorrect: lastIsCorrect,
+            bktKnowledge: bktResult.hintAwareKnowledge,
+          },
+          { silent: isExplicitHintEvent || (!isNewEvent && !isNewEnvironmentalTrigger) }
+        );
       } finally {
         setIsLoading(false);
       }

@@ -556,6 +556,28 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
     }
   }, [logs, evaluateInteractions]);
 
+  // Live 15s Inactivity Watchdog -> Triggers FSM Rule 2 (ATTENTION_REDIRECT: wave + gentle Sinhala prompt)
+  useEffect(() => {
+    if (!isSessionPlaying || isSessionComplete || answerFeedback === 'correct') return;
+    const idleTimer = setTimeout(() => {
+      triggerFSMContext({
+        currentIdleTimeMs: 16000,
+        consecutiveErrors: 0,
+        bktKnowledge: bktComparison.hintAwareKnowledge,
+      });
+    }, 15000);
+    return () => clearTimeout(idleTimer);
+  }, [
+    isSessionPlaying,
+    isSessionComplete,
+    answerFeedback,
+    currentQuestionIdx,
+    selectedOption,
+    currentHintLevel,
+    bktComparison.hintAwareKnowledge,
+    triggerFSMContext,
+  ]);
+
   useEffect(() => {
     if (onProgressUpdate) {
       const pct = Math.round((completedSteps.length / PRACTICE_QUESTIONS.length) * 100);
@@ -665,23 +687,30 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
       if (!completedSteps.includes(activeQuestion.stepNumber)) {
         setCompletedSteps((prev) => [...prev, activeQuestion.stepNumber]);
       }
-      onGameEvent('CORRECT_ANSWER');
 
-      // Auto-advance to the next question after 1.35s so calculations proceed across all 10 questions
+      // Speech-aware auto-advance: wait at least 2.4s AND until Sinhala praise finishes speaking (max 6.8s guard)
       if (autoAdvanceTimerRef.current) {
         clearTimeout(autoAdvanceTimerRef.current);
       }
-      autoAdvanceTimerRef.current = setTimeout(() => {
+      const startedAt = Date.now();
+      const checkReadyToAdvance = () => {
+        const elapsed = Date.now() - startedAt;
+        if (useAgentStore.getState().isSpeaking && elapsed < 6800) {
+          autoAdvanceTimerRef.current = setTimeout(checkReadyToAdvance, 220);
+          return;
+        }
         if (currentQuestionIdx < PRACTICE_QUESTIONS.length - 1) {
           handleGoToStep(currentQuestionIdx + 1);
         } else {
           setIsSessionComplete(true);
           useAgentStore.getState().playMicroSound('session_win');
         }
-      }, 2200);
+      };
+      autoAdvanceTimerRef.current = setTimeout(checkReadyToAdvance, 2400);
     } else {
       setAnswerFeedback('wrong');
-      onGameEvent('WRONG_ANSWER');
+      // Let useLearnerState's 12-Rule FSM handle wrong answers (RULE_5 Impulse Brake,
+      // RULE_KNOWLEDGE_SLIP, RULE_1/RULE_6 Hint Scaffolding, RULE_FRUSTRATION, or 1st-error retry)
     }
   };
 

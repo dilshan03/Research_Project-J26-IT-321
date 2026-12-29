@@ -18,7 +18,13 @@ function liveSinhalaTtsDevPlugin(): Plugin {
       server.middlewares.use('/api/sinhala-tts', (req, res) => {
         try {
           const urlObj = new URL(req.url || '', 'http://localhost')
-          const text = (urlObj.searchParams.get('text') || '').trim().slice(0, 220)
+          const rawText = (urlObj.searchParams.get('text') || '').trim().slice(0, 240)
+          // Replace sentence-splitting punctuation (. ! ? ...) with comma pauses so upstream TTS
+          // emits 1 unbroken MP3 stream instead of multi-LAME concatenated streams that WebAudio truncates
+          const text = rawText
+            .replace(/[.!?…;:—–]+/g, ', ')
+            .replace(/(?:,\s*){2,}/g, ', ')
+            .replace(/^[,\s]+|[,\s]+$/g, '')
           if (!text) {
             res.statusCode = 400
             res.end('Missing text')

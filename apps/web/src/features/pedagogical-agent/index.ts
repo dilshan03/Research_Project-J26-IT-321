@@ -5,6 +5,7 @@ export { PedagogicalCompanion } from './components/PedagogicalCompanion';
 export { PedagogicalPracticeArena } from './components/PedagogicalPracticeArena';
 export { PedagogicalAdventureArena } from './components/PedagogicalAdventureArena';
 export { LearnerStateHUD } from './components/LearnerStateHUD';
+export { ForgettingCurveScheduleCard } from './components/ForgettingCurveScheduleCard';
 export { DetailsForParent } from './components/DetailsForParent';
 export { DetailsForTeacher } from './components/DetailsForTeacher';
 export { AgentDevPanel } from './components/dev/AgentDevPanel';
@@ -16,6 +17,23 @@ export { GAME_EVENT_MAP, mapGameEvent } from './mapping/gameEventMapping';
 export { ACTION_SPEECH_MAP } from './dialogue/actionSpeechMap';
 export { AGENTS, AGENT_LIST, getAgentConfig } from './agents/registry';
 export { FORMAL_FSM_RULES, FORMAL_FSM_STATES, evaluateClientFallbackFSM } from './engine/fsmRuleCatalogue';
+export {
+  RETENTION_REVISION_THRESHOLD,
+  DEFAULT_CONCEPT_RECORDS,
+  CONCEPT_WARMUP_QUESTIONS,
+  loadStudentConceptRecords,
+  saveStudentConceptRecords,
+  resetStudentConceptRecords,
+  build14DayRetentionCurve,
+  evaluateSpacedRepetitionSchedule,
+  applyConceptReviewCompletion,
+  type ConceptId,
+  type RevisionUrgency,
+  type ConceptMemoryRecord,
+  type RetentionCurvePoint,
+  type EvaluatedConceptSchedule,
+  type WarmUpQuestionItem,
+} from './engine/forgettingCurveScheduler';
 export {
   speakSinhala,
   speakSinhalaNumber,

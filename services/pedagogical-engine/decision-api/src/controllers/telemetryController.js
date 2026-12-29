@@ -382,6 +382,115 @@ export async function getBKTMasteryTrajectory(req, res) {
 }
 
 /**
+ * POST or GET /api/telemetry/bkt/retention-schedule
+ * Computes Ebbinghaus Forgetting Curve 14-day forecast R(t) = exp(-Δt / S_t)
+ * and multi-concept Spaced-Repetition Review Schedule (Task 6).
+ */
+export function getBKTRetentionSchedule(req, res) {
+  try {
+    const source = req.method === 'POST' ? req.body || {} : req.query || {};
+    const extraElapsedDays = Math.max(0, parseFloat(source.elapsedDays || 0) || 0);
+    const horizonDays = Math.min(30, Math.max(7, parseInt(source.daysHorizon || 14, 10) || 14));
+
+    const defaultConcepts = [
+      {
+        conceptId: 'make_ten_addition',
+        titleSi: 'දහය සෑදීමේ එකතු කිරීම',
+        titleEn: 'Make-10 Bridging Addition',
+        masteryProbability: 0.78,
+        memoryStabilityDays: 2.8,
+        baseElapsedDays: 1.4
+      },
+      {
+        conceptId: 'basic_subtraction',
+        titleSi: 'මූලික අඩු කිරීම',
+        titleEn: 'Basic Single-Digit Subtraction',
+        masteryProbability: 0.72,
+        memoryStabilityDays: 2.4,
+        baseElapsedDays: 1.1
+      },
+      {
+        conceptId: 'number_bonds_counting',
+        titleSi: 'සංඛ්‍යා බැඳීම් සහ ගණන් කිරීම',
+        titleEn: 'Number Bonds & Dot Counting',
+        masteryProbability: 0.84,
+        memoryStabilityDays: 4.5,
+        baseElapsedDays: 1.1
+      },
+      {
+        conceptId: 'single_digit_addition',
+        titleSi: 'තනි ඉලක්කම් එකතු කිරීම',
+        titleEn: 'Single-Digit Addition',
+        masteryProbability: 0.86,
+        memoryStabilityDays: 5.2,
+        baseElapsedDays: 0.2
+      }
+    ];
+
+    const inputConcepts = Array.isArray(source.concepts) && source.concepts.length > 0
+      ? source.concepts
+      : defaultConcepts;
+
+    const schedule = inputConcepts
+      .map((c) => {
+        const pPrior = parseFloat(c.masteryProbability ?? 0.75);
+        const stability = parseFloat(c.memoryStabilityDays ?? 3.0);
+        const totalElapsed = Math.max(0, parseFloat(c.baseElapsedDays ?? 0) + extraElapsedDays);
+
+        const retentionState = defaultBKT.computeRetentionState({
+          p_prior: pPrior,
+          memoryStability: stability,
+          elapsedDays: totalElapsed
+        });
+
+        const curve = defaultBKT.simulateRetentionCurve({
+          currentKnowledge: pPrior,
+          memoryStability: stability,
+          daysHorizon: horizonDays
+        });
+
+        const daysUntilReviewDue = Number(
+          Math.max(0, retentionState.optimalNextReviewDays - totalElapsed).toFixed(1)
+        );
+        const urgency = retentionState.revisionRecommended
+          ? 'REVISION_DUE'
+          : retentionState.retentionScore < 0.82
+            ? 'UPCOMING_SOON'
+            : 'RETENTION_STRONG';
+
+        return {
+          conceptId: c.conceptId,
+          titleSi: c.titleSi || c.conceptId,
+          titleEn: c.titleEn || c.conceptId,
+          masteryProbability: pPrior,
+          memoryStabilityDays: retentionState.memoryStability,
+          effectiveElapsedDays: retentionState.elapsedDays,
+          retentionScore: retentionState.retentionScore,
+          decayedMastery: retentionState.decayedPrior,
+          optimalReviewIntervalDays: retentionState.optimalNextReviewDays,
+          daysUntilReviewDue,
+          revisionRecommended: retentionState.revisionRecommended,
+          urgency,
+          curve
+        };
+      })
+      .sort((a, b) => a.retentionScore - b.retentionScore);
+
+    const dueCount = schedule.filter((item) => item.revisionRecommended).length;
+
+    return res.json({
+      success: true,
+      revisionThreshold: defaultBKT.retention_revision_threshold,
+      dueCount,
+      recommendedWarmupConcept: dueCount > 0 ? schedule[0].conceptId : null,
+      schedule
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+}
+
+/**
  * POST /api/telemetry/student-progress
  * Persists cumulative student progress (stars, coins, BKT mastery, session stats) keyed by (parentId, studentId/learnerId)
  */

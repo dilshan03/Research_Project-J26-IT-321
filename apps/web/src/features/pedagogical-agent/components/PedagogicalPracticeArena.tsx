@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Dumbbell,
   Check,
@@ -15,6 +15,17 @@ import {
 } from 'lucide-react';
 import { PedagogicalCompanion } from './PedagogicalCompanion';
 import { LearnerStateHUD } from './LearnerStateHUD';
+import { ForgettingCurveScheduleCard } from './ForgettingCurveScheduleCard';
+import {
+  CONCEPT_WARMUP_QUESTIONS,
+  loadStudentConceptRecords,
+  saveStudentConceptRecords,
+  resetStudentConceptRecords,
+  evaluateSpacedRepetitionSchedule,
+  applyConceptReviewCompletion,
+  type ConceptId,
+  type ConceptMemoryRecord,
+} from '../engine/forgettingCurveScheduler';
 import { usePedagogicalAgent } from '../hooks/usePedagogicalAgent';
 import { useInteractionLogger } from '../hooks/useInteractionLogger';
 import { useLearnerState } from '../hooks/useLearnerState';
@@ -502,7 +513,44 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
   const [explanationActive, setExplanationActive] = useState<boolean>(false);
   const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const activeQuestion = PRACTICE_QUESTIONS[currentQuestionIdx];
+  // Task 6: Stability-Based Forgetting Curve & 3-Question Spaced Micro-Review Queue
+  const [conceptRecords, setConceptRecords] = useState<ConceptMemoryRecord[]>(() =>
+    loadStudentConceptRecords(studentId)
+  );
+  const [activeWarmUpConceptId, setActiveWarmUpConceptId] = useState<ConceptId | null>(null);
+  const [warmUpHintsUsed, setWarmUpHintsUsed] = useState<boolean>(false);
+  const [lastReviewSuccessMsg, setLastReviewSuccessMsg] = useState<string | null>(null);
+
+  const activeQuestionsList: PracticeQuestion[] = useMemo(() => {
+    if (!activeWarmUpConceptId) return PRACTICE_QUESTIONS;
+    return CONCEPT_WARMUP_QUESTIONS[activeWarmUpConceptId].map((wq, idx) => ({
+      id: wq.id,
+      stepNumber: idx + 1,
+      category: 'SPACED WARM-UP REVIEW',
+      categorySi: 'මතක පුනරීක්ෂණ වටය',
+      levelTitle: '3-Question Spaced Micro-Review',
+      num1: wq.num1,
+      num2: wq.num2,
+      operator: wq.operator,
+      answer: wq.answer,
+      options: wq.options,
+      defaultGuidanceEn: 'Quick warm-up review to strengthen memory!',
+      defaultGuidanceSi: wq.hints[1],
+      hints: {
+        1: { en: wq.hints[1], si: wq.hints[1] },
+        2: { en: wq.hints[2], si: wq.hints[2] },
+        3: { en: wq.hints[3], si: wq.hints[3] },
+        4: { en: wq.hints[4], si: wq.hints[4] },
+      },
+      explainStep: {
+        en: wq.hints[4],
+        si: wq.hints[4],
+      },
+    }));
+  }, [activeWarmUpConceptId]);
+
+  const safeQuestionIdx = Math.min(currentQuestionIdx, activeQuestionsList.length - 1);
+  const activeQuestion = activeQuestionsList[safeQuestionIdx];
 
   useEffect(() => {
     return () => {
@@ -520,6 +568,8 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
     setSelectedOption(null);
     setAnswerFeedback(null);
     setExplanationActive(false);
+    setActiveWarmUpConceptId(null);
+    setConceptRecords(loadStudentConceptRecords(studentId));
     resetHints();
   }, [studentId, parentId, resetHints]);
 
@@ -609,6 +659,59 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
     onSessionDataSync,
   ]);
 
+  const evaluatedSchedule = useMemo(
+    () =>
+      evaluateSpacedRepetitionSchedule(conceptRecords, {
+        liveAdditionMastery: logs.length > 1 ? bktComparison.hintAwareKnowledge : undefined,
+        liveAdditionStability: logs.length > 1 ? bktComparison.memoryStability : undefined,
+      }),
+    [
+      conceptRecords,
+      logs.length,
+      bktComparison.hintAwareKnowledge,
+      bktComparison.memoryStability,
+    ]
+  );
+
+  const activeWarmUpConceptMeta = useMemo(
+    () =>
+      activeWarmUpConceptId
+        ? evaluatedSchedule.find((c) => c.conceptId === activeWarmUpConceptId) || null
+        : null,
+    [activeWarmUpConceptId, evaluatedSchedule]
+  );
+
+  const handleStartConceptWarmUp = (conceptId: ConceptId) => {
+    if (autoAdvanceTimerRef.current) {
+      clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+    setActiveWarmUpConceptId(conceptId);
+    setWarmUpHintsUsed(false);
+    setLastReviewSuccessMsg(null);
+    setCompletedSteps([]);
+    setIsSessionComplete(false);
+    setCurrentQuestionIdx(0);
+    setSelectedOption(null);
+    setAnswerFeedback(null);
+    setExplanationActive(false);
+    resetHints();
+    setInternalGameActive(true);
+    onStartGame?.();
+
+    const targetMeta = evaluatedSchedule.find((c) => c.conceptId === conceptId);
+    triggerFSMContext(
+      {
+        retentionScore: targetMeta?.retentionScore ?? 0.58,
+        revisionRecommended: true,
+        elapsedDays: targetMeta?.effectiveElapsedDays ?? 2,
+        memoryStability: targetMeta?.memoryStabilityDays ?? 2.8,
+        bktKnowledge: targetMeta?.masteryProbability ?? 0.75,
+      },
+      { forceSpeak: true }
+    );
+  };
+
   const handleGoToStep = (idx: number) => {
     if (autoAdvanceTimerRef.current) {
       clearTimeout(autoAdvanceTimerRef.current);
@@ -647,6 +750,7 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
       autoAdvanceTimerRef.current = null;
     }
     clearLogs();
+    setActiveWarmUpConceptId(null);
     setCompletedSteps([]);
     setIsSessionComplete(false);
     setCurrentQuestionIdx(0);
@@ -699,8 +803,33 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
           autoAdvanceTimerRef.current = setTimeout(checkReadyToAdvance, 220);
           return;
         }
-        if (currentQuestionIdx < PRACTICE_QUESTIONS.length - 1) {
-          handleGoToStep(currentQuestionIdx + 1);
+        if (safeQuestionIdx < activeQuestionsList.length - 1) {
+          handleGoToStep(safeQuestionIdx + 1);
+        } else if (activeWarmUpConceptId) {
+          const usedAnyHint = warmUpHintsUsed || currentHintLevel > 0;
+          const updated = applyConceptReviewCompletion(conceptRecords, activeWarmUpConceptId, {
+            accuracyRate: 1.0,
+            usedHints: usedAnyHint,
+          });
+          setConceptRecords(updated);
+          saveStudentConceptRecords(studentId, updated);
+          const boosted = updated.find((r) => r.conceptId === activeWarmUpConceptId);
+          setLastReviewSuccessMsg(
+            `✅ "${boosted?.titleSi || ''}" පුනරීක්ෂණය සාර්ථකයි! දැන් මතකය 100% දක්වා අලුත් වුණා!`
+          );
+          setActiveWarmUpConceptId(null);
+          setCompletedSteps([]);
+          setCurrentQuestionIdx(0);
+          setSelectedOption(null);
+          setAnswerFeedback(null);
+          resetHints();
+          setInternalGameActive(false);
+          useAgentStore.getState().playMicroSound('session_win');
+          playAction('correctCelebrate', {
+            message: 'නියමයි! පුනරීක්ෂණය සාර්ථකයි!',
+            spokenText: 'නියමයි, පුනරීක්ෂණය සාර්ථකයි, දැන් ප්‍රධාන පාඩම පටන් ගමු',
+            duration: 3.6,
+          });
         } else {
           setIsSessionComplete(true);
           useAgentStore.getState().playMicroSound('session_win');
@@ -715,8 +844,8 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
   };
 
   const handleNextQuestion = () => {
-    if (currentQuestionIdx < PRACTICE_QUESTIONS.length - 1) {
-      handleGoToStep(currentQuestionIdx + 1);
+    if (safeQuestionIdx < activeQuestionsList.length - 1) {
+      handleGoToStep(safeQuestionIdx + 1);
       playAction('wave', {
         message: 'ඊළඟ ගාණ බලමු!',
         duration: 2.5,
@@ -728,6 +857,9 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
 
   const handleHintBoardRequest = (level: HintLevel) => {
     if (level === 0) return;
+    if (activeWarmUpConceptId) {
+      setWarmUpHintsUsed(true);
+    }
     setExplanationActive(false);
     logHint(level);
   };
@@ -838,8 +970,26 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
                 className="btn btn-primary py-3.5 px-8 rounded-full text-sm sm:text-base font-extrabold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all inline-flex items-center gap-3 cursor-pointer sinhala"
               >
                 <Play size={18} className="fill-white" />
-                <span>පුහුණුව ආරම්භ කරන්න · Start Practice</span>
+                <span>ප්‍රධාන පුහුණුව ආරම්භ කරන්න · Start 10-Q Practice</span>
               </button>
+            </div>
+
+            {lastReviewSuccessMsg && (
+              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm font-extrabold text-emerald-800 sinhala">
+                {lastReviewSuccessMsg}
+              </div>
+            )}
+
+            {/* Task 6: Kid-Friendly Spaced-Repetition Review Schedule & 14-Day Forgetting Curve */}
+            <div className="pt-2 text-left">
+              <ForgettingCurveScheduleCard
+                schedule={evaluatedSchedule}
+                onStartWarmUp={handleStartConceptWarmUp}
+                onResetSchedule={() => setConceptRecords(resetStudentConceptRecords(studentId))}
+                theme="light"
+                showResearchChart={true}
+                compact={true}
+              />
             </div>
           </div>
         </div>
@@ -856,11 +1006,31 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
       {/* CENTER COLUMN (8 cols): Practice Game Arena         */}
       {/* =================================================== */}
       <div className="xl:col-span-8 space-y-3.5">
-        {/* 1. Distraction-Free 10-Step Question Progress Bar Only (ADHD Friendly) */}
+        {/* Active 3-Question Warm-Up Mode Banner */}
+        {activeWarmUpConceptMeta && (
+          <div className="bg-amber-50 border-2 border-amber-300 px-4 py-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs sm:text-sm font-extrabold text-amber-900 sinhala">
+              🔔 මතක පුනරීක්ෂණ වටය (ප්‍රශ්න 3): {activeWarmUpConceptMeta.icon}{' '}
+              {activeWarmUpConceptMeta.titleSi}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveWarmUpConceptId(null);
+                setInternalGameActive(false);
+              }}
+              className="text-xs font-extrabold text-amber-800 hover:text-amber-950 px-2.5 py-1 rounded-lg bg-white border border-amber-300 cursor-pointer sinhala"
+            >
+              ✕ පුනරීක්ෂණයෙන් ඉවත් වන්න
+            </button>
+          </div>
+        )}
+
+        {/* 1. Distraction-Free Step Question Progress Bar Only (ADHD Friendly) */}
         <div className="bg-white px-4 py-3 sm:px-6 sm:py-3.5 rounded-2xl border border-mq-border shadow-xs overflow-x-auto">
-          <div className="flex items-center justify-between min-w-[420px]">
-            {PRACTICE_QUESTIONS.map((q, idx) => {
-              const isCurrent = idx === currentQuestionIdx && !isSessionComplete;
+          <div className="flex items-center justify-between min-w-[300px]">
+            {activeQuestionsList.map((q, idx) => {
+              const isCurrent = idx === safeQuestionIdx && !isSessionComplete;
               const isDone = completedSteps.includes(q.stepNumber);
 
               return (
@@ -880,7 +1050,7 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
                     {isDone && !isCurrent ? <Check size={16} strokeWidth={3} /> : q.stepNumber}
                   </button>
 
-                  {idx < PRACTICE_QUESTIONS.length - 1 && (
+                  {idx < activeQuestionsList.length - 1 && (
                     <div
                       className={`flex-1 h-1 mx-1.5 rounded-full transition-colors ${
                         isDone ? 'bg-mq-success' : 'bg-mq-border'
@@ -992,7 +1162,29 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
                 {/* Visual Dots Aid when Hint Level >= 2 or Explanation is active - Large, concrete & count-friendly for ADHD kids */}
                 {(currentHintLevel >= 2 || explanationActive) && (
                   <div className="pt-2 pb-1 flex flex-col items-center justify-center gap-2.5 animate-fade-in">
-                    {/* Visual Counting Container */}
+                    {/* Visual Counting Container (Supports both Addition and Subtraction concretely) */}
+                    {activeQuestion.operator === '-' ? (
+                      <div className="flex flex-wrap items-center justify-center gap-2 bg-stone-50/90 p-3 sm:p-4 rounded-3xl border-2 border-dashed border-mq-border max-w-xl mx-auto shadow-2xs">
+                        {Array.from({ length: activeQuestion.num1 }).map((_, i) => {
+                          const isRemoved = i >= activeQuestion.num1 - activeQuestion.num2;
+                          return (
+                            <button
+                              type="button"
+                              key={`subdot-arena-${i}`}
+                              onClick={() => speakNumber(i + 1)}
+                              className={`w-7 h-7 rounded-full text-xs font-extrabold flex items-center justify-center transition-transform cursor-pointer select-none ${
+                                isRemoved
+                                  ? 'bg-rose-100 text-rose-500 border border-dashed border-rose-400 line-through opacity-60'
+                                  : 'bg-sky-500 hover:bg-sky-600 text-white shadow-xs hover:scale-110'
+                              }`}
+                              title={isRemoved ? `ඉවත් කළ තිත (${i + 1})` : `ඉතිරි තිත ${i + 1}`}
+                            >
+                              {i + 1}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
                     <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 bg-stone-50/90 p-3 sm:p-4 rounded-3xl border-2 border-dashed border-mq-border max-w-xl mx-auto shadow-2xs">
                       {/* First Number Counters */}
                       <div className="flex flex-col items-center gap-1.5 bg-white px-3.5 py-2 rounded-2xl border border-sky-200 shadow-2xs">
@@ -1043,6 +1235,7 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
                         </div>
                       </div>
                     </div>
+                    )}
 
                     {/* Simple Guidance text for child */}
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-mq-primary-dark bg-sky-50 px-3.5 py-1 rounded-full border border-sky-200">
@@ -1106,8 +1299,10 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
                   <div>
                     <p className="text-xs sm:text-sm font-extrabold sinhala leading-snug">
                       {answerFeedback === 'correct'
-                        ? currentQuestionIdx < PRACTICE_QUESTIONS.length - 1
+                        ? safeQuestionIdx < activeQuestionsList.length - 1
                           ? 'ෂා! හරි! ⭐ +25  🪙 +10'
+                          : activeWarmUpConceptId
+                          ? 'ෂා! මතක පුනරීක්ෂණ ප්‍රශ්න 3 ම අවසන්!'
                           : 'ෂා! ප්‍රශ්න 10 ම ඉවරයි!'
                         : 'කමක් නෑ, ආයෙත් බලමු! 💡 උදව් ගන්න පුළුවන්.'}
                     </p>

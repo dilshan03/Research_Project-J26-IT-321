@@ -13,6 +13,7 @@ export interface LearnerStateHUDProps {
   onChangeCameraScore?: (score: number) => void;
   elapsedDays?: number;
   onChangeElapsedDays?: (days: number) => void;
+  onOpenForgettingSchedule?: () => void;
   onSimulateInattention?: () => void;
   onSimulateFrustration?: () => void;
   onSimulateFocusedFlow?: () => void;
@@ -183,6 +184,7 @@ export const LearnerStateHUD: React.FC<LearnerStateHUDProps> = ({
   onChangeCameraScore,
   elapsedDays = 0,
   onChangeElapsedDays,
+  onOpenForgettingSchedule,
   onSimulateInattention,
   onSimulateFrustration,
   onSimulateFocusedFlow,
@@ -1015,6 +1017,35 @@ export const LearnerStateHUD: React.FC<LearnerStateHUDProps> = ({
           >
             🔔 Spaced Revision Triggered (R(t) &lt; 70%): Recommend micro-review before new concept!
           </div>
+        )}
+
+        {onOpenForgettingSchedule && (
+          <button
+            type="button"
+            onClick={onOpenForgettingSchedule}
+            style={{
+              width: '100%',
+              padding: '6px 10px',
+              borderRadius: '8px',
+              fontSize: '0.71rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              background: revisionRecommended
+                ? 'linear-gradient(90deg, #F59E0B, #D97706)'
+                : 'rgba(56, 189, 248, 0.15)',
+              color: revisionRecommended ? '#0F172A' : '#38BDF8',
+              border: revisionRecommended
+                ? '1px solid #FBBF24'
+                : '1px solid rgba(56, 189, 248, 0.35)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px'
+            }}
+          >
+            <span>📅</span>
+            <span>Open 14-Day Forgetting Curve &amp; Spaced Review Queue</span>
+          </button>
         )}
       </div>
 

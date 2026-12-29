@@ -1,14 +1,23 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   PedagogicalCompanion,
   AgentDevPanel,
   LearnerStateHUD,
+  ForgettingCurveScheduleCard,
   usePedagogicalAgent,
   useInteractionLogger,
   useLearnerState,
   useAgentStore,
   FORMAL_FSM_RULES,
   FORMAL_FSM_STATES,
+  CONCEPT_WARMUP_QUESTIONS,
+  loadStudentConceptRecords,
+  saveStudentConceptRecords,
+  resetStudentConceptRecords,
+  evaluateSpacedRepetitionSchedule,
+  applyConceptReviewCompletion,
+  type ConceptId,
+  type ConceptMemoryRecord,
 } from '../../features/pedagogical-agent';
 import type { InteractionEvent, HintLevel } from '../../features/pedagogical-agent';
 
@@ -18,6 +27,7 @@ interface TestQuestion {
   concept: string;
   num1: number;
   num2: number;
+  operator?: '+' | '-';
   answer: number;
   options: number[];
   hints: {
@@ -197,6 +207,15 @@ export function AgentTestPage() {
   const [showDevPanel, setShowDevPanel] = useState<boolean>(false);
   const [showLogsDrawer, setShowLogsDrawer] = useState<boolean>(true); // Default open for live inspection
   const [showFSMCatalogueModal, setShowFSMCatalogueModal] = useState<boolean>(false);
+  const [showForgettingScheduleModal, setShowForgettingScheduleModal] = useState<boolean>(false);
+
+  // Task 6: Stability-Based Forgetting Curve & 3-Question Spaced Micro-Review Queue State
+  const [conceptRecords, setConceptRecords] = useState<ConceptMemoryRecord[]>(() =>
+    loadStudentConceptRecords('student_trial_01')
+  );
+  const [activeWarmUpConceptId, setActiveWarmUpConceptId] = useState<ConceptId | null>(null);
+  const [warmUpHintsUsed, setWarmUpHintsUsed] = useState<boolean>(false);
+  const [lastBoostBannerSi, setLastBoostBannerSi] = useState<string | null>(null);
 
   // Step 1 & Step 2 Visual State: Live Remaining Time & Privacy-Aware Optional Camera Fusion
   const [remainingTimeSec, setRemainingTimeSec] = useState<number>(QUESTION_TIME_LIMIT_SEC);
@@ -206,7 +225,24 @@ export function AgentTestPage() {
   const [simulatedElapsedDays, setSimulatedElapsedDays] = useState<number>(0);
 
   const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const question = TEST_QUESTIONS[currentQuestionIdx];
+
+  const activeQuestionsList: TestQuestion[] = useMemo(() => {
+    if (!activeWarmUpConceptId) return TEST_QUESTIONS;
+    return CONCEPT_WARMUP_QUESTIONS[activeWarmUpConceptId].map((wq, idx) => ({
+      id: wq.id,
+      stepNumber: idx + 1,
+      concept: wq.concept,
+      num1: wq.num1,
+      num2: wq.num2,
+      operator: wq.operator,
+      answer: wq.answer,
+      options: wq.options,
+      hints: wq.hints,
+    }));
+  }, [activeWarmUpConceptId]);
+
+  const safeQIdx = Math.min(currentQuestionIdx, activeQuestionsList.length - 1);
+  const question = activeQuestionsList[safeQIdx];
 
   // Clear pending timer on unmount
   useEffect(() => {
@@ -303,6 +339,86 @@ export function AgentTestPage() {
     triggerFSMContext,
   ]);
 
+  const evaluatedSchedule = useMemo(
+    () =>
+      evaluateSpacedRepetitionSchedule(conceptRecords, {
+        extraElapsedDaysOffset: simulatedElapsedDays,
+        liveAdditionMastery: logs.length > 1 ? bktComparison.hintAwareKnowledge : undefined,
+        liveAdditionStability: logs.length > 1 ? bktComparison.memoryStability : undefined,
+      }),
+    [
+      conceptRecords,
+      simulatedElapsedDays,
+      logs.length,
+      bktComparison.hintAwareKnowledge,
+      bktComparison.memoryStability,
+    ]
+  );
+
+  const dueConceptsCount = useMemo(
+    () => evaluatedSchedule.filter((c) => c.urgency === 'REVISION_DUE').length,
+    [evaluatedSchedule]
+  );
+
+  const activeWarmUpConceptMeta = useMemo(
+    () =>
+      activeWarmUpConceptId
+        ? evaluatedSchedule.find((c) => c.conceptId === activeWarmUpConceptId) || null
+        : null,
+    [activeWarmUpConceptId, evaluatedSchedule]
+  );
+
+  const handleStartConceptWarmUp = (conceptId: ConceptId) => {
+    if (autoAdvanceTimerRef.current) {
+      clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+    setShowForgettingScheduleModal(false);
+    setIsSessionComplete(false);
+    setActiveWarmUpConceptId(conceptId);
+    setWarmUpHintsUsed(false);
+    setLastBoostBannerSi(null);
+    setCurrentQuestionIdx(0);
+    setCompletedSteps([]);
+    setSelectedOption(null);
+    setFeedback(null);
+    setRemainingTimeSec(QUESTION_TIME_LIMIT_SEC);
+    resetHints();
+
+    const targetMeta = evaluatedSchedule.find((c) => c.conceptId === conceptId);
+    triggerFSMContext(
+      {
+        retentionScore: targetMeta?.retentionScore ?? 0.58,
+        revisionRecommended: true,
+        elapsedDays: targetMeta?.effectiveElapsedDays ?? 3,
+        memoryStability: targetMeta?.memoryStabilityDays ?? 2.8,
+        bktKnowledge: targetMeta?.masteryProbability ?? 0.75,
+      },
+      { forceSpeak: true }
+    );
+  };
+
+  const handleExitWarmUpMode = () => {
+    if (autoAdvanceTimerRef.current) {
+      clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+    setActiveWarmUpConceptId(null);
+    setCurrentQuestionIdx(0);
+    setCompletedSteps([]);
+    setSelectedOption(null);
+    setFeedback(null);
+    setRemainingTimeSec(QUESTION_TIME_LIMIT_SEC);
+    resetHints();
+  };
+
+  const handleResetConceptSchedule = () => {
+    const fresh = resetStudentConceptRecords('student_trial_01');
+    setConceptRecords(fresh);
+    setSimulatedElapsedDays(0);
+    setLastBoostBannerSi(null);
+  };
+
   const goToQuestion = (nextIdx: number) => {
     if (autoAdvanceTimerRef.current) {
       clearTimeout(autoAdvanceTimerRef.current);
@@ -348,8 +464,34 @@ export function AgentTestPage() {
           autoAdvanceTimerRef.current = setTimeout(checkReadyToAdvance, 220);
           return;
         }
-        if (currentQuestionIdx < TEST_QUESTIONS.length - 1) {
-          goToQuestion(currentQuestionIdx + 1);
+        if (safeQIdx < activeQuestionsList.length - 1) {
+          goToQuestion(safeQIdx + 1);
+        } else if (activeWarmUpConceptId) {
+          // Completed 3-Question Spaced Micro-Review! Boost Memory Stability S_t & reset Δt -> 0
+          const usedAnyHint = warmUpHintsUsed || currentHintLevel > 0;
+          const updated = applyConceptReviewCompletion(conceptRecords, activeWarmUpConceptId, {
+            accuracyRate: 1.0,
+            usedHints: usedAnyHint,
+          });
+          setConceptRecords(updated);
+          saveStudentConceptRecords('student_trial_01', updated);
+          setSimulatedElapsedDays(0);
+          const boostedRec = updated.find((r) => r.conceptId === activeWarmUpConceptId);
+          setLastBoostBannerSi(
+            `✅ "${boostedRec?.titleSi || ''}" පුනරීක්ෂණය සාර්ථකයි! මතක ස්ථාවරත්වය S_t දින ${boostedRec?.memoryStabilityDays} දක්වා වැඩි වුණා (R(t) = 100%)!`
+          );
+          setActiveWarmUpConceptId(null);
+          setCurrentQuestionIdx(0);
+          setCompletedSteps([]);
+          setSelectedOption(null);
+          setFeedback(null);
+          resetHints();
+          useAgentStore.getState().playMicroSound('session_win');
+          playAction('correctCelebrate', {
+            message: 'නියමයි! පුනරීක්ෂණය සාර්ථකයි! මතකය තවත් ශක්තිමත් වුණා!',
+            spokenText: 'නියමයි, පුනරීක්ෂණය සාර්ථකයි, දැන් මතකය තවත් ශක්තිමත් වුණා',
+            duration: 3.8,
+          });
         } else {
           setIsSessionComplete(true);
           useAgentStore.getState().playMicroSound('session_win');
@@ -396,6 +538,9 @@ export function AgentTestPage() {
 
   const handleHintRequest = (lvl: HintLevel) => {
     if (lvl === 0) return;
+    if (activeWarmUpConceptId) {
+      setWarmUpHintsUsed(true);
+    }
     logHint(lvl);
   };
 
@@ -652,7 +797,7 @@ export function AgentTestPage() {
   };
 
   const formattedQNum = String(question.stepNumber).padStart(2, '0');
-  const formattedTotalQ = String(TEST_QUESTIONS.length).padStart(2, '0');
+  const formattedTotalQ = String(activeQuestionsList.length).padStart(2, '0');
 
   return (
     <div
@@ -788,6 +933,34 @@ export function AgentTestPage() {
           </button>
 
           <button
+            onClick={() => setShowForgettingScheduleModal(true)}
+            style={{
+              padding: '6px 12px',
+              background:
+                dueConceptsCount > 0
+                  ? 'rgba(245, 158, 11, 0.24)'
+                  : 'rgba(16, 185, 129, 0.16)',
+              color: dueConceptsCount > 0 ? '#FCD34D' : '#6EE7B7',
+              borderRadius: '8px',
+              border:
+                dueConceptsCount > 0
+                  ? '1px solid rgba(245, 158, 11, 0.55)'
+                  : '1px solid rgba(16, 185, 129, 0.4)',
+              fontSize: '0.78rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+            }}
+          >
+            <span>⏳</span>
+            <span>
+              Review Schedule ({dueConceptsCount > 0 ? `${dueConceptsCount} Due` : 'All Strong'})
+            </span>
+          </button>
+
+          <button
             onClick={() => setShowFSMCatalogueModal(true)}
             style={{
               padding: '6px 12px',
@@ -864,19 +1037,96 @@ export function AgentTestPage() {
               gap: '16px',
             }}
           >
+            {/* Task 6 Active Warm-Up Mode or Post-Review Boost Banner */}
+            {activeWarmUpConceptMeta && (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '8px 12px',
+                  borderRadius: '12px',
+                  background: 'rgba(245, 158, 11, 0.18)',
+                  border: '1.5px solid rgba(245, 158, 11, 0.55)',
+                  fontSize: '0.78rem',
+                }}
+              >
+                <span style={{ color: '#FDE68A', fontWeight: 800 }}>
+                  🔔 මතක පුනරීක්ෂණ වටය (3-Q Warm-Up): {activeWarmUpConceptMeta.icon}{' '}
+                  {activeWarmUpConceptMeta.titleSi}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleExitWarmUpMode}
+                  style={{
+                    padding: '2px 8px',
+                    borderRadius: '6px',
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    background: 'rgba(15, 23, 42, 0.65)',
+                    color: '#FCA5A5',
+                    border: '1px solid rgba(248, 113, 113, 0.4)',
+                  }}
+                >
+                  ✕ Exit Warm-Up
+                </button>
+              </div>
+            )}
+
+            {lastBoostBannerSi && !activeWarmUpConceptMeta && (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '8px 12px',
+                  borderRadius: '12px',
+                  background: 'rgba(16, 185, 129, 0.16)',
+                  border: '1px solid rgba(16, 185, 129, 0.45)',
+                  fontSize: '0.76rem',
+                  color: '#6EE7B7',
+                  fontWeight: 700,
+                  textAlign: 'left',
+                }}
+              >
+                <span>{lastBoostBannerSi}</span>
+                <button
+                  type="button"
+                  onClick={() => setShowForgettingScheduleModal(true)}
+                  style={{
+                    marginLeft: '8px',
+                    padding: '3px 8px',
+                    borderRadius: '6px',
+                    fontSize: '0.68rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    background: 'rgba(16, 185, 129, 0.25)',
+                    color: '#ECFDF5',
+                    border: '1px solid rgba(52, 211, 153, 0.5)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  📈 View Curve
+                </button>
+              </div>
+            )}
+
             {/* Header Row */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span
                 style={{
                   fontSize: '0.82rem',
                   fontWeight: 700,
-                  color: '#38BDF8',
-                  background: 'rgba(56, 189, 248, 0.12)',
+                  color: activeWarmUpConceptMeta ? '#FBBF24' : '#38BDF8',
+                  background: activeWarmUpConceptMeta
+                    ? 'rgba(245, 158, 11, 0.15)'
+                    : 'rgba(56, 189, 248, 0.12)',
                   padding: '4px 12px',
                   borderRadius: '20px',
                 }}
               >
-                මූලික එකතු කිරීම
+                {activeWarmUpConceptMeta ? activeWarmUpConceptMeta.titleSi : 'මූලික එකතු කිරීම'}
               </span>
 
               {/* Live Remaining Time Pill (Step 1 Telemetry Indicator) */}
@@ -959,8 +1209,8 @@ export function AgentTestPage() {
                 border: '1px solid rgba(255, 255, 255, 0.08)',
               }}
             >
-              {TEST_QUESTIONS.map((q, idx) => {
-                const isCurrent = idx === currentQuestionIdx && !isSessionComplete;
+              {activeQuestionsList.map((q, idx) => {
+                const isCurrent = idx === safeQIdx && !isSessionComplete;
                 const isDone = completedSteps.includes(q.stepNumber);
 
                 return (
@@ -971,7 +1221,7 @@ export function AgentTestPage() {
                         setIsSessionComplete(false);
                         goToQuestion(idx);
                       }}
-                      title={`ප්‍රශ්නය ${q.stepNumber}: ${q.num1} + ${q.num2}`}
+                      title={`ප්‍රශ්නය ${q.stepNumber}: ${q.num1} ${q.operator || '+'} ${q.num2}`}
                       style={{
                         width: isCurrent ? '28px' : '24px',
                         height: isCurrent ? '28px' : '24px',
@@ -998,7 +1248,7 @@ export function AgentTestPage() {
                     >
                       {isDone && !isCurrent ? '✓' : q.stepNumber}
                     </button>
-                    {idx < TEST_QUESTIONS.length - 1 && (
+                    {idx < activeQuestionsList.length - 1 && (
                       <div
                         style={{
                           flex: 1,
@@ -1128,14 +1378,14 @@ export function AgentTestPage() {
                       color: '#FFFFFF',
                     }}
                   >
-                    {question.num1} + {question.num2} ={' '}
+                    {question.num1} {question.operator || '+'} {question.num2} ={' '}
                     {selectedOption !== null ? selectedOption : '?'}
                   </span>
                   <p style={{ margin: '4px 0 0 0', fontSize: '0.88rem', color: '#94A3B8' }}>
                     නිවැරදි කාඩ්පත තෝරන්න!
                   </p>
 
-                  {/* Visual Numbered Counter Dots for Hint Level >= 2 (Concrete ADHD Visual Aid) */}
+                  {/* Visual Numbered Counter Dots for Hint Level >= 2 (Supports both + and - concretely!) */}
                   {currentHintLevel >= 2 && (
                     <div
                       style={{
@@ -1150,51 +1400,58 @@ export function AgentTestPage() {
                         gap: '8px',
                       }}
                     >
-                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          {Array.from({ length: question.num1 }).map((_, i) => (
-                            <button
-                              type="button"
-                              key={`td1-${i}`}
-                              onClick={() => speakNumber(i + 1)}
-                              title={`තිත ${i + 1} (හඬින් අසන්න ඔබන්න)`}
-                              style={{
-                                width: '28px',
-                                height: '28px',
-                                borderRadius: '50%',
-                                background: '#0EA5E9',
-                                border: '1.5px solid rgba(255,255,255,0.45)',
-                                color: '#FFFFFF',
-                                fontSize: '0.76rem',
-                                fontWeight: 800,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                boxShadow: '0 2px 6px rgba(14, 165, 233, 0.45)',
-                              }}
-                            >
-                              {i + 1}
-                            </button>
-                          ))}
-                        </div>
-
-                        <span style={{ fontSize: '1.2rem', fontWeight: 900, color: '#38BDF8' }}>+</span>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          {Array.from({ length: question.num2 }).map((_, i) => {
-                            const numLabel = question.num1 + i + 1;
+                      {question.operator === '-' ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                          {Array.from({ length: question.num1 }).map((_, i) => {
+                            const isRemoved = i >= question.num1 - question.num2;
                             return (
                               <button
                                 type="button"
-                                key={`td2-${i}`}
-                                onClick={() => speakNumber(numLabel)}
-                                title={`තිත ${numLabel} (හඬින් අසන්න ඔබන්න)`}
+                                key={`subdot-${i}`}
+                                onClick={() => speakNumber(i + 1)}
+                                title={
+                                  isRemoved
+                                    ? `ඉවත් කළ තිත (${i + 1})`
+                                    : `ඉතිරි තිත ${i + 1} (හඬින් අසන්න ඔබන්න)`
+                                }
                                 style={{
                                   width: '28px',
                                   height: '28px',
                                   borderRadius: '50%',
-                                  background: '#10B981',
+                                  background: isRemoved ? 'rgba(239, 68, 68, 0.22)' : '#0EA5E9',
+                                  border: isRemoved
+                                    ? '1.5px dashed rgba(248, 113, 113, 0.65)'
+                                    : '1.5px solid rgba(255,255,255,0.45)',
+                                  color: isRemoved ? '#FCA5A5' : '#FFFFFF',
+                                  textDecoration: isRemoved ? 'line-through' : 'none',
+                                  opacity: isRemoved ? 0.6 : 1,
+                                  fontSize: '0.76rem',
+                                  fontWeight: 800,
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                {i + 1}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            {Array.from({ length: question.num1 }).map((_, i) => (
+                              <button
+                                type="button"
+                                key={`td1-${i}`}
+                                onClick={() => speakNumber(i + 1)}
+                                title={`තිත ${i + 1} (හඬින් අසන්න ඔබන්න)`}
+                                style={{
+                                  width: '28px',
+                                  height: '28px',
+                                  borderRadius: '50%',
+                                  background: '#0EA5E9',
                                   border: '1.5px solid rgba(255,255,255,0.45)',
                                   color: '#FFFFFF',
                                   fontSize: '0.76rem',
@@ -1203,18 +1460,53 @@ export function AgentTestPage() {
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  boxShadow: '0 2px 6px rgba(16, 185, 129, 0.45)',
+                                  boxShadow: '0 2px 6px rgba(14, 165, 233, 0.45)',
                                 }}
                               >
-                                {numLabel}
+                                {i + 1}
                               </button>
-                            );
-                          })}
+                            ))}
+                          </div>
+
+                          <span style={{ fontSize: '1.2rem', fontWeight: 900, color: '#38BDF8' }}>+</span>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            {Array.from({ length: question.num2 }).map((_, i) => {
+                              const numLabel = question.num1 + i + 1;
+                              return (
+                                <button
+                                  type="button"
+                                  key={`td2-${i}`}
+                                  onClick={() => speakNumber(numLabel)}
+                                  title={`තිත ${numLabel} (හඬින් අසන්න ඔබන්න)`}
+                                  style={{
+                                    width: '28px',
+                                    height: '28px',
+                                    borderRadius: '50%',
+                                    background: '#10B981',
+                                    border: '1.5px solid rgba(255,255,255,0.45)',
+                                    color: '#FFFFFF',
+                                    fontSize: '0.76rem',
+                                    fontWeight: 800,
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    boxShadow: '0 2px 6px rgba(16, 185, 129, 0.45)',
+                                  }}
+                                >
+                                  {numLabel}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
+                      )}
 
                       <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#7DD3FC' }}>
-                        🔊 1, 2, 3... තිත් උඩ ඔබමින් හඬින් ගණන් කරන්න!
+                        {question.operator === '-'
+                          ? '🔊 නිල් පාටින් ඉතිරි වී ඇති තිත් ගණන් කරන්න!'
+                          : '🔊 1, 2, 3... තිත් උඩ ඔබමින් හඬින් ගණන් කරන්න!'}
                       </span>
                     </div>
                   )}
@@ -1286,8 +1578,10 @@ export function AgentTestPage() {
                     <span>{feedback === 'correct' ? '🎉' : '🤔'}</span>
                     <span>
                       {feedback === 'correct'
-                        ? currentQuestionIdx < TEST_QUESTIONS.length - 1
+                        ? safeQIdx < activeQuestionsList.length - 1
                           ? 'ෂා! හරියටම හරි!'
+                          : activeWarmUpConceptId
+                          ? 'ෂා! මතක පුනරීක්ෂණ ප්‍රශ්න 3 ම අවසන්!'
                           : 'ෂා! ප්‍රශ්න 10 ම ඉවරයි!'
                         : 'කමක් නෑ, ආයෙත් බලමු! 💡 උදව් ගන්න පුළුවන්.'}
                     </span>
@@ -1376,6 +1670,7 @@ export function AgentTestPage() {
               onChangeCameraScore={setCameraAttentionScore}
               elapsedDays={simulatedElapsedDays}
               onChangeElapsedDays={setSimulatedElapsedDays}
+              onOpenForgettingSchedule={() => setShowForgettingScheduleModal(true)}
               onSimulateInattention={handleSimulateInattention}
               onSimulateFrustration={handleSimulateFrustration}
               onSimulateFocusedFlow={handleSimulateFocusedFlow}
@@ -1496,6 +1791,71 @@ export function AgentTestPage() {
           </aside>
         )}
       </div>
+
+      {/* Task 6 Modal: Interactive 14-Day Forgetting Curve & Spaced-Repetition Review Schedule */}
+      {showForgettingScheduleModal && (
+        <div
+          onClick={() => setShowForgettingScheduleModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9998,
+            background: 'rgba(2, 6, 23, 0.82)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(820px, 95vw)',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              borderRadius: '22px',
+              position: 'relative',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'flex-end',
+                marginBottom: '8px',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setShowForgettingScheduleModal(false)}
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: '8px',
+                  background: 'rgba(15, 23, 42, 0.92)',
+                  color: '#FCA5A5',
+                  border: '1px solid rgba(239, 68, 68, 0.45)',
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                ✕ Close Schedule
+              </button>
+            </div>
+
+            <ForgettingCurveScheduleCard
+              schedule={evaluatedSchedule}
+              onStartWarmUp={handleStartConceptWarmUp}
+              activeWarmUpConceptId={activeWarmUpConceptId}
+              simulatedDaysOffset={simulatedElapsedDays}
+              onChangeSimulatedDaysOffset={setSimulatedElapsedDays}
+              onResetSchedule={handleResetConceptSchedule}
+              theme="dark"
+              showResearchChart={true}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Formal 12-Rule FSM Priority Catalogue & 8-State Specification Modal (Panel Defense View) */}
       {showFSMCatalogueModal && (

@@ -6,6 +6,7 @@ import {
   evaluateLearnerState,
   calculateBKTStep,
   getBKTMasteryTrajectory,
+  getBKTRetentionSchedule,
   evaluateFSMDecision,
   getFSMRules,
   upsertStudentProgress,
@@ -38,6 +39,10 @@ router.post('/bkt/step', calculateBKTStep);
 
 // Query student knowledge mastery progression trajectory
 router.get('/bkt/trajectory', getBKTMasteryTrajectory);
+
+// Query or simulate Ebbinghaus Forgetting Curve & Spaced-Repetition Schedule (Task 6)
+router.get('/bkt/retention-schedule', getBKTRetentionSchedule);
+router.post('/bkt/retention-schedule', getBKTRetentionSchedule);
 
 // Evaluate FSM decision rules based on current student context
 router.post('/fsm/evaluate', evaluateFSMDecision);

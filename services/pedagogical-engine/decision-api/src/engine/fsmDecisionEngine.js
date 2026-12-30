@@ -208,15 +208,15 @@ export const FSM_RULES = [
   },
 
   // PRIORITY 4: Forgetting-Aware Spaced Revision Trigger (Step 4 & Step 5 Novelty)
-  // Triggers when Ebbinghaus retention R(t) = exp(-Δt/S_t) falls below 0.70 after a time gap.
+  // Triggers ONLY when concept passed the 75% Mastery Acquisition Gate (P(L) >= 0.75) AND retention R(t) < 0.70.
   {
     priority: 4,
     id: 'RULE_REVISION_DUE',
     alias: 'RULE_SPACED_REVISION',
     category: 'Spaced Memory',
     name: 'Spaced Memory Revision Trigger',
-    description: 'Triggers when knowledge retention R(t) drops below 70% across elapsed days (revisionRecommended = true). Schedules a quick warm-up review before new difficulty.',
-    formalCondition: 'revisionRecommended == true OR retentionScore R(t) < 0.70',
+    description: 'Triggers when an acquired concept (P(L) >= 75%) drops below 70% retention R(t) across elapsed days. Schedules a 3-question warm-up review.',
+    formalCondition: 'bktKnowledge P(L) >= 0.75 AND (revisionRecommended == true OR retentionScore R(t) < 0.70)',
     targetState: FSM_STATES.REVISION_DUE,
     action: 'SCHEDULE_SPACED_REVIEW',
     animation: 'thinking',
@@ -224,7 +224,10 @@ export const FSM_RULES = [
     hintPolicy: 'Level 1 Warm-up Orienting Cue + EASY_SCAFFOLD difficulty',
     cooldownPolicy: 'Immediate (Bypasses passive cooldown)',
     messageSinhala: 'ආයෙත් හමුවුණා! ලේසි ගාණකින් මතක් කරගමු!',
-    condition: (ctx) => ctx.revisionRecommended === true || (typeof ctx.retentionScore === 'number' && ctx.retentionScore < 0.70)
+    condition: (ctx) =>
+      (ctx.bktKnowledge ?? 0) >= 0.75 &&
+      (ctx.revisionRecommended === true ||
+        (typeof ctx.retentionScore === 'number' && ctx.retentionScore < 0.70))
   },
 
   // PRIORITY 5: Mastery Attainment Celebration (High Knowledge Milestone)

@@ -397,33 +397,37 @@ export function getBKTRetentionSchedule(req, res) {
         conceptId: 'make_ten_addition',
         titleSi: 'දහය සෑදීමේ එකතු කිරීම',
         titleEn: 'Make-10 Bridging Addition',
-        masteryProbability: 0.78,
+        questionsCompleted: 10,
+        masteryProbability: 0.82,
         memoryStabilityDays: 2.8,
         baseElapsedDays: 1.4
-      },
-      {
-        conceptId: 'basic_subtraction',
-        titleSi: 'මූලික අඩු කිරීම',
-        titleEn: 'Basic Single-Digit Subtraction',
-        masteryProbability: 0.72,
-        memoryStabilityDays: 2.4,
-        baseElapsedDays: 1.1
       },
       {
         conceptId: 'number_bonds_counting',
         titleSi: 'සංඛ්‍යා බැඳීම් සහ ගණන් කිරීම',
         titleEn: 'Number Bonds & Dot Counting',
-        masteryProbability: 0.84,
-        memoryStabilityDays: 4.5,
-        baseElapsedDays: 1.1
+        questionsCompleted: 10,
+        masteryProbability: 0.86,
+        memoryStabilityDays: 4.6,
+        baseElapsedDays: 0.3
       },
       {
         conceptId: 'single_digit_addition',
         titleSi: 'තනි ඉලක්කම් එකතු කිරීම',
         titleEn: 'Single-Digit Addition',
-        masteryProbability: 0.86,
-        memoryStabilityDays: 5.2,
-        baseElapsedDays: 0.2
+        questionsCompleted: 0,
+        masteryProbability: 0.20,
+        memoryStabilityDays: 3.0,
+        baseElapsedDays: 0.0
+      },
+      {
+        conceptId: 'basic_subtraction',
+        titleSi: 'මූලික අඩු කිරීම',
+        titleEn: 'Basic Single-Digit Subtraction',
+        questionsCompleted: 10,
+        masteryProbability: 0.54,
+        memoryStabilityDays: 2.2,
+        baseElapsedDays: 1.2
       }
     ];
 
@@ -435,33 +439,41 @@ export function getBKTRetentionSchedule(req, res) {
       .map((c) => {
         const pPrior = parseFloat(c.masteryProbability ?? 0.75);
         const stability = parseFloat(c.memoryStabilityDays ?? 3.0);
+        const questionsCompleted = parseInt(c.questionsCompleted ?? 10, 10);
         const totalElapsed = Math.max(0, parseFloat(c.baseElapsedDays ?? 0) + extraElapsedDays);
 
         const retentionState = defaultBKT.computeRetentionState({
           p_prior: pPrior,
           memoryStability: stability,
-          elapsedDays: totalElapsed
+          elapsedDays: totalElapsed,
+          questionsCompleted
         });
 
-        const curve = defaultBKT.simulateRetentionCurve({
-          currentKnowledge: pPrior,
-          memoryStability: stability,
-          daysHorizon: horizonDays
-        });
+        const curve = retentionState.forgettingCurveActive
+          ? defaultBKT.simulateRetentionCurve({
+              currentKnowledge: pPrior,
+              memoryStability: stability,
+              daysHorizon: horizonDays
+            })
+          : [];
 
-        const daysUntilReviewDue = Number(
-          Math.max(0, retentionState.optimalNextReviewDays - totalElapsed).toFixed(1)
-        );
-        const urgency = retentionState.revisionRecommended
-          ? 'REVISION_DUE'
-          : retentionState.retentionScore < 0.82
-            ? 'UPCOMING_SOON'
-            : 'RETENTION_STRONG';
+        const daysUntilReviewDue = retentionState.forgettingCurveActive
+          ? Number(Math.max(0, retentionState.optimalNextReviewDays - totalElapsed).toFixed(1))
+          : 0;
+        const urgency = !retentionState.forgettingCurveActive
+          ? 'LEARNING_LOCKED'
+          : retentionState.revisionRecommended
+            ? 'REVISION_DUE'
+            : retentionState.retentionScore < 0.82
+              ? 'UPCOMING_SOON'
+              : 'RETENTION_STRONG';
 
         return {
           conceptId: c.conceptId,
           titleSi: c.titleSi || c.conceptId,
           titleEn: c.titleEn || c.conceptId,
+          questionsCompleted,
+          forgettingCurveActive: retentionState.forgettingCurveActive,
           masteryProbability: pPrior,
           memoryStabilityDays: retentionState.memoryStability,
           effectiveElapsedDays: retentionState.elapsedDays,
@@ -474,12 +486,19 @@ export function getBKTRetentionSchedule(req, res) {
           curve
         };
       })
-      .sort((a, b) => a.retentionScore - b.retentionScore);
+      .sort((a, b) => {
+        if (a.forgettingCurveActive !== b.forgettingCurveActive) {
+          return a.forgettingCurveActive ? -1 : 1;
+        }
+        return a.retentionScore - b.retentionScore;
+      });
 
     const dueCount = schedule.filter((item) => item.revisionRecommended).length;
 
     return res.json({
       success: true,
+      forgettingActivationThreshold: defaultBKT.forgetting_activation_threshold,
+      requiredSessionQuestions: defaultBKT.required_session_questions,
       revisionThreshold: defaultBKT.retention_revision_threshold,
       dueCount,
       recommendedWarmupConcept: dueCount > 0 ? schedule[0].conceptId : null,

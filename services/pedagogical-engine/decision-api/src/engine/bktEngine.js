@@ -14,6 +14,8 @@ export class HintAwareBKT {
     gamma = 0.85,
     alpha_slip = 0.22,
     mastery_threshold = 0.85,
+    forgetting_activation_threshold = 0.75,
+    required_session_questions = 10,
     initial_stability_days = 3.0,
     retention_revision_threshold = 0.70
   } = {}) {
@@ -24,6 +26,8 @@ export class HintAwareBKT {
     this.gamma = gamma;
     this.alpha_slip = alpha_slip;
     this.mastery_threshold = mastery_threshold;
+    this.forgetting_activation_threshold = forgetting_activation_threshold;
+    this.required_session_questions = required_session_questions;
     this.initial_stability_days = initial_stability_days;
     this.retention_revision_threshold = retention_revision_threshold;
   }
@@ -35,14 +39,24 @@ export class HintAwareBKT {
   computeRetentionState({
     p_prior = this.p_l0,
     memoryStability = this.initial_stability_days,
-    elapsedDays = 0.0
+    elapsedDays = 0.0,
+    questionsCompleted = this.required_session_questions
   } = {}) {
     const safeStability = Math.max(0.5, Number(memoryStability) || this.initial_stability_days);
     const safeElapsedDays = Math.max(0.0, Number(elapsedDays) || 0.0);
+    const safeQuestions = Number(questionsCompleted ?? this.required_session_questions);
 
-    const retentionScore = safeElapsedDays > 0 ? Math.exp(-safeElapsedDays / safeStability) : 1.0;
+    // Mastery Acquisition Gate: Forgetting Curve ONLY activates after full 10-question evaluation AND P(L) >= 75%
+    const forgettingCurveActive =
+      safeQuestions >= this.required_session_questions &&
+      p_prior >= this.forgetting_activation_threshold;
+
+    const retentionScore =
+      forgettingCurveActive && safeElapsedDays > 0
+        ? Math.exp(-safeElapsedDays / safeStability)
+        : 1.0;
     const decayedPrior =
-      safeElapsedDays > 0
+      forgettingCurveActive && safeElapsedDays > 0
         ? this.p_l0 + (p_prior - this.p_l0) * retentionScore
         : p_prior;
 
@@ -52,11 +66,15 @@ export class HintAwareBKT {
     );
 
     return {
+      forgettingCurveActive,
+      questionsCompleted: safeQuestions,
+      activationThreshold: this.forgetting_activation_threshold,
       retentionScore: Number(retentionScore.toFixed(4)),
       decayedPrior: Number(Math.max(0.0, Math.min(1.0, decayedPrior)).toFixed(4)),
       memoryStability: Number(safeStability.toFixed(2)),
       elapsedDays: Number(safeElapsedDays.toFixed(2)),
-      revisionRecommended: retentionScore < this.retention_revision_threshold,
+      revisionRecommended:
+        forgettingCurveActive && retentionScore < this.retention_revision_threshold,
       optimalNextReviewDays: Number(optimalNextReviewDays.toFixed(1))
     };
   }

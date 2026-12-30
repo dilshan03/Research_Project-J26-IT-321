@@ -17,11 +17,13 @@ import { PedagogicalCompanion } from './PedagogicalCompanion';
 import { LearnerStateHUD } from './LearnerStateHUD';
 import { ForgettingCurveScheduleCard } from './ForgettingCurveScheduleCard';
 import {
+  FORGETTING_ACTIVATION_THRESHOLD,
   CONCEPT_WARMUP_QUESTIONS,
   loadStudentConceptRecords,
   saveStudentConceptRecords,
   resetStudentConceptRecords,
   evaluateSpacedRepetitionSchedule,
+  recordConcept10QuestionOutcome,
   applyConceptReviewCompletion,
   type ConceptId,
   type ConceptMemoryRecord,
@@ -662,16 +664,42 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
   const evaluatedSchedule = useMemo(
     () =>
       evaluateSpacedRepetitionSchedule(conceptRecords, {
+        liveAdditionQuestionsAnswered:
+          bktComparison.questionsAnsweredCount ?? completedSteps.length,
         liveAdditionMastery: logs.length > 1 ? bktComparison.hintAwareKnowledge : undefined,
         liveAdditionStability: logs.length > 1 ? bktComparison.memoryStability : undefined,
       }),
     [
       conceptRecords,
+      completedSteps.length,
       logs.length,
+      bktComparison.questionsAnsweredCount,
       bktComparison.hintAwareKnowledge,
       bktComparison.memoryStability,
     ]
   );
+
+  // Sync full 10-question assessment outcome into Spaced-Repetition Tracker ONLY once all 10 Qs complete
+  useEffect(() => {
+    if (!isSessionComplete || activeWarmUpConceptId) return;
+    setConceptRecords((prev) => {
+      const updated = recordConcept10QuestionOutcome(
+        prev,
+        'single_digit_addition',
+        bktComparison.hintAwareKnowledge,
+        bktComparison.memoryStability ?? 3.0,
+        10
+      );
+      saveStudentConceptRecords(studentId, updated);
+      return updated;
+    });
+  }, [
+    isSessionComplete,
+    activeWarmUpConceptId,
+    studentId,
+    bktComparison.hintAwareKnowledge,
+    bktComparison.memoryStability,
+  ]);
 
   const activeWarmUpConceptMeta = useMemo(
     () =>
@@ -985,6 +1013,7 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
               <ForgettingCurveScheduleCard
                 schedule={evaluatedSchedule}
                 onStartWarmUp={handleStartConceptWarmUp}
+                onStartLearningConcept={() => handleStartPractice()}
                 onResetSchedule={() => setConceptRecords(resetStudentConceptRecords(studentId))}
                 theme="light"
                 showResearchChart={true}
@@ -1110,6 +1139,36 @@ export const PedagogicalPracticeArena: React.FC<PedagogicalPracticeArenaProps> =
                     {metrics.totalHintsCount}
                   </p>
                 </div>
+              </div>
+
+              {/* 10-Question Mastery Acquisition Gate Status Banner */}
+              <div
+                className={`max-w-lg mx-auto p-3.5 rounded-2xl border text-xs sm:text-sm font-extrabold sinhala ${
+                  bktComparison.hintAwareKnowledge >= FORGETTING_ACTIVATION_THRESHOLD
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                    : 'bg-amber-50 border-amber-300 text-amber-900'
+                }`}
+              >
+                {bktComparison.hintAwareKnowledge >= FORGETTING_ACTIVATION_THRESHOLD
+                  ? `✅ දැනුම 75% සීමාව පසු කළා (P(L)=${Math.round(
+                      bktComparison.hintAwareKnowledge * 100
+                    )}%)! මෙම පාඩමට දැන් Forgetting Curve මතක කාලසටහන ආරම්භ වුණා.`
+                  : `🔒 දැනුම තවම 75% සීමාවට අඩුයි (P(L)=${Math.round(
+                      bktComparison.hintAwareKnowledge * 100
+                    )}% < 75%). Forgetting Curve ආරම්භ වීමට පාඩම නැවත පුහුණු වන්න.`}
+              </div>
+
+              {/* Updated Spaced-Repetition Schedule right on the Completion Summary */}
+              <div className="pt-2 text-left">
+                <ForgettingCurveScheduleCard
+                  schedule={evaluatedSchedule}
+                  onStartWarmUp={handleStartConceptWarmUp}
+                  onStartLearningConcept={handleRestartFullSession}
+                  onResetSchedule={() => setConceptRecords(resetStudentConceptRecords(studentId))}
+                  theme="light"
+                  showResearchChart={true}
+                  compact={true}
+                />
               </div>
 
               {/* Restart 10 Questions & Exit Buttons */}

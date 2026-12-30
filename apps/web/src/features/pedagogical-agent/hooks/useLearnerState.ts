@@ -28,6 +28,10 @@ export function useLearnerState({
     overestimationGap: 0.0,
     masteryProtected: false,
     falseDemotionPrevented: 0.0,
+    forgettingCurveActive: false,
+    questionsAnsweredCount: 0,
+    requiredQuestionsForGate: 10,
+    forgettingActivationThreshold: 0.75,
     retentionScore: 1.0,
     memoryStability: 3.0,
     decayedKnowledge: 0.20,
@@ -83,8 +87,12 @@ export function useLearnerState({
       let lastFalseDemotionPrevented = 0.0;
       const seenRts: number[] = [];
 
-      const answers = interactions.filter(
+      const allAnswers = interactions.filter(
         (e) => e.eventType === 'ANSWER_SUBMIT' && typeof e.isCorrect === 'boolean'
+      );
+      // Exclude 3-question spaced warm-up answers from polluting the 10-question main concept BKT assessment
+      const answers = allAnswers.filter(
+        (e) => !String(e.questionId || '').startsWith('warmup_')
       );
 
       for (const item of answers) {
@@ -181,15 +189,36 @@ export function useLearnerState({
         p_std = nextStd;
       }
 
-      // Step 4: Apply Ebbinghaus Retention Decay R(t) = exp(-elapsedDays / S_t)
+      // Count distinct answered questions across the 10-question assessment
+      const distinctQuestionIds = new Set(
+        answers
+          .filter((a) => !String(a.questionId || '').startsWith('warmup_'))
+          .map((a) => a.questionId)
+      );
+      const hasFull10Simulation = answers.some((a) => String(a.id || '').startsWith('sim_gate10_'));
+      const questionsAnsweredCount = hasFull10Simulation
+        ? 10
+        : Math.min(10, distinctQuestionIds.size);
+      const requiredQuestionsForGate = 10;
+      const forgettingActivationThreshold = 0.75;
+
+      // Step 4 Mastery Gate: Forgetting Curve ONLY activates after all 10 questions are evaluated AND P(L) >= 75%
+      const forgettingCurveActive =
+        questionsAnsweredCount >= requiredQuestionsForGate &&
+        p_hintAware >= forgettingActivationThreshold;
+
+      // Apply Ebbinghaus Retention Decay R(t) = exp(-elapsedDays / S_t) ONLY when concept passed Mastery Gate
       const safeElapsedDays = Math.max(0.0, Number(elapsedDaysOverride) || 0.0);
-      const retentionScore = safeElapsedDays > 0 ? Math.exp(-safeElapsedDays / stability) : 1.0;
+      const retentionScore =
+        forgettingCurveActive && safeElapsedDays > 0
+          ? Math.exp(-safeElapsedDays / stability)
+          : 1.0;
       const decayedKnowledge =
-        safeElapsedDays > 0
+        forgettingCurveActive && safeElapsedDays > 0
           ? 0.20 + (p_hintAware - 0.20) * retentionScore
           : p_hintAware;
       const optimalNextReviewDays = Math.max(0.5, -stability * Math.log(0.70));
-      const revisionRecommended = retentionScore < 0.70;
+      const revisionRecommended = forgettingCurveActive && retentionScore < 0.70;
 
       const activeMastery = decayedKnowledge;
       const predNext = activeMastery * (1.0 - 0.18) + (1.0 - activeMastery) * 0.25;
@@ -204,6 +233,10 @@ export function useLearnerState({
         overestimationGap: Number((p_std - p_hintAware).toFixed(4)),
         masteryProtected: lastMasteryProtected,
         falseDemotionPrevented: Number(lastFalseDemotionPrevented.toFixed(4)),
+        forgettingCurveActive,
+        questionsAnsweredCount,
+        requiredQuestionsForGate,
+        forgettingActivationThreshold,
         retentionScore: Number(retentionScore.toFixed(4)),
         memoryStability: Number(stability.toFixed(2)),
         decayedKnowledge: Number(decayedKnowledge.toFixed(4)),

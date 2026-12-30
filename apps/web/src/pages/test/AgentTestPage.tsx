@@ -15,7 +15,9 @@ import {
   saveStudentConceptRecords,
   resetStudentConceptRecords,
   evaluateSpacedRepetitionSchedule,
+  recordConcept10QuestionOutcome,
   applyConceptReviewCompletion,
+  FORGETTING_ACTIVATION_THRESHOLD,
   type ConceptId,
   type ConceptMemoryRecord,
 } from '../../features/pedagogical-agent';
@@ -214,6 +216,8 @@ export function AgentTestPage() {
     loadStudentConceptRecords('student_trial_01')
   );
   const [activeWarmUpConceptId, setActiveWarmUpConceptId] = useState<ConceptId | null>(null);
+  const [warmUpQuestionIdx, setWarmUpQuestionIdx] = useState<number>(0);
+  const [warmUpCompletedSteps, setWarmUpCompletedSteps] = useState<number[]>([]);
   const [warmUpHintsUsed, setWarmUpHintsUsed] = useState<boolean>(false);
   const [lastBoostBannerSi, setLastBoostBannerSi] = useState<string | null>(null);
 
@@ -241,7 +245,9 @@ export function AgentTestPage() {
     }));
   }, [activeWarmUpConceptId]);
 
-  const safeQIdx = Math.min(currentQuestionIdx, activeQuestionsList.length - 1);
+  const activeStepIdx = activeWarmUpConceptId ? warmUpQuestionIdx : currentQuestionIdx;
+  const activeDoneSteps = activeWarmUpConceptId ? warmUpCompletedSteps : completedSteps;
+  const safeQIdx = Math.min(activeStepIdx, activeQuestionsList.length - 1);
   const question = activeQuestionsList[safeQIdx];
 
   // Clear pending timer on unmount
@@ -261,7 +267,7 @@ export function AgentTestPage() {
       setRemainingTimeSec((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(interval);
-  }, [currentQuestionIdx, isSessionComplete]);
+  }, [safeQIdx, activeWarmUpConceptId, isSessionComplete]);
 
   // Initialize Research Telemetry Logger across all 10 questions (Task #17)
   const { logs, metrics, logAnswer, logHint, clearLogs } = useInteractionLogger({
@@ -343,17 +349,42 @@ export function AgentTestPage() {
     () =>
       evaluateSpacedRepetitionSchedule(conceptRecords, {
         extraElapsedDaysOffset: simulatedElapsedDays,
+        liveAdditionQuestionsAnswered:
+          bktComparison.questionsAnsweredCount ?? completedSteps.length,
         liveAdditionMastery: logs.length > 1 ? bktComparison.hintAwareKnowledge : undefined,
         liveAdditionStability: logs.length > 1 ? bktComparison.memoryStability : undefined,
       }),
     [
       conceptRecords,
       simulatedElapsedDays,
+      completedSteps.length,
       logs.length,
+      bktComparison.questionsAnsweredCount,
       bktComparison.hintAwareKnowledge,
       bktComparison.memoryStability,
     ]
   );
+
+  // Sync full 10-question assessment outcome into Spaced-Repetition Tracker ONLY once all 10 Qs complete
+  useEffect(() => {
+    if (!isSessionComplete || activeWarmUpConceptId) return;
+    setConceptRecords((prev) => {
+      const updated = recordConcept10QuestionOutcome(
+        prev,
+        'single_digit_addition',
+        bktComparison.hintAwareKnowledge,
+        bktComparison.memoryStability ?? 3.0,
+        10
+      );
+      saveStudentConceptRecords('student_trial_01', updated);
+      return updated;
+    });
+  }, [
+    isSessionComplete,
+    activeWarmUpConceptId,
+    bktComparison.hintAwareKnowledge,
+    bktComparison.memoryStability,
+  ]);
 
   const dueConceptsCount = useMemo(
     () => evaluatedSchedule.filter((c) => c.urgency === 'REVISION_DUE').length,
@@ -374,12 +405,11 @@ export function AgentTestPage() {
       autoAdvanceTimerRef.current = null;
     }
     setShowForgettingScheduleModal(false);
-    setIsSessionComplete(false);
     setActiveWarmUpConceptId(conceptId);
+    setWarmUpQuestionIdx(0);
+    setWarmUpCompletedSteps([]);
     setWarmUpHintsUsed(false);
     setLastBoostBannerSi(null);
-    setCurrentQuestionIdx(0);
-    setCompletedSteps([]);
     setSelectedOption(null);
     setFeedback(null);
     setRemainingTimeSec(QUESTION_TIME_LIMIT_SEC);
@@ -404,8 +434,8 @@ export function AgentTestPage() {
       autoAdvanceTimerRef.current = null;
     }
     setActiveWarmUpConceptId(null);
-    setCurrentQuestionIdx(0);
-    setCompletedSteps([]);
+    setWarmUpQuestionIdx(0);
+    setWarmUpCompletedSteps([]);
     setSelectedOption(null);
     setFeedback(null);
     setRemainingTimeSec(QUESTION_TIME_LIMIT_SEC);
@@ -424,7 +454,11 @@ export function AgentTestPage() {
       clearTimeout(autoAdvanceTimerRef.current);
       autoAdvanceTimerRef.current = null;
     }
-    setCurrentQuestionIdx(nextIdx);
+    if (activeWarmUpConceptId) {
+      setWarmUpQuestionIdx(nextIdx);
+    } else {
+      setCurrentQuestionIdx(nextIdx);
+    }
     setSelectedOption(null);
     setFeedback(null);
     setRemainingTimeSec(QUESTION_TIME_LIMIT_SEC);
@@ -449,7 +483,11 @@ export function AgentTestPage() {
     if (isCorrect) {
       setFeedback('correct');
 
-      if (!completedSteps.includes(question.stepNumber)) {
+      if (activeWarmUpConceptId) {
+        if (!warmUpCompletedSteps.includes(question.stepNumber)) {
+          setWarmUpCompletedSteps((prev) => [...prev, question.stepNumber]);
+        }
+      } else if (!completedSteps.includes(question.stepNumber)) {
         setCompletedSteps((prev) => [...prev, question.stepNumber]);
       }
 
@@ -468,6 +506,7 @@ export function AgentTestPage() {
           goToQuestion(safeQIdx + 1);
         } else if (activeWarmUpConceptId) {
           // Completed 3-Question Spaced Micro-Review! Boost Memory Stability S_t & reset Δt -> 0
+          // without wiping any in-progress 10-question main session steps!
           const usedAnyHint = warmUpHintsUsed || currentHintLevel > 0;
           const updated = applyConceptReviewCompletion(conceptRecords, activeWarmUpConceptId, {
             accuracyRate: 1.0,
@@ -481,8 +520,8 @@ export function AgentTestPage() {
             `✅ "${boostedRec?.titleSi || ''}" පුනරීක්ෂණය සාර්ථකයි! මතක ස්ථාවරත්වය S_t දින ${boostedRec?.memoryStabilityDays} දක්වා වැඩි වුණා (R(t) = 100%)!`
           );
           setActiveWarmUpConceptId(null);
-          setCurrentQuestionIdx(0);
-          setCompletedSteps([]);
+          setWarmUpQuestionIdx(0);
+          setWarmUpCompletedSteps([]);
           setSelectedOption(null);
           setFeedback(null);
           resetHints();
@@ -523,6 +562,9 @@ export function AgentTestPage() {
       autoAdvanceTimerRef.current = null;
     }
     clearLogs();
+    setActiveWarmUpConceptId(null);
+    setWarmUpQuestionIdx(0);
+    setWarmUpCompletedSteps([]);
     setCompletedSteps([]);
     setIsSessionComplete(false);
     setCurrentQuestionIdx(0);
@@ -530,6 +572,12 @@ export function AgentTestPage() {
     setFeedback(null);
     setRemainingTimeSec(QUESTION_TIME_LIMIT_SEC);
     resetHints();
+    // Reset active 10-question concept back to 0/10 so a fresh 10-question Mastery Gate run can be evaluated cleanly
+    setConceptRecords((prev) => {
+      const resetLive = recordConcept10QuestionOutcome(prev, 'single_digit_addition', 0.2, 3.0, 0);
+      saveStudentConceptRecords('student_trial_01', resetLive);
+      return resetLive;
+    });
     playAction('wave', {
       message: 'මුල ඉඳන් කරමු!',
       duration: 2.5,
@@ -1210,8 +1258,8 @@ export function AgentTestPage() {
               }}
             >
               {activeQuestionsList.map((q, idx) => {
-                const isCurrent = idx === safeQIdx && !isSessionComplete;
-                const isDone = completedSteps.includes(q.stepNumber);
+                const isCurrent = idx === safeQIdx && (!isSessionComplete || Boolean(activeWarmUpConceptId));
+                const isDone = activeDoneSteps.includes(q.stepNumber);
 
                 return (
                   <React.Fragment key={q.id}>
@@ -1263,7 +1311,7 @@ export function AgentTestPage() {
               })}
             </div>
 
-            {isSessionComplete ? (
+            {isSessionComplete && !activeWarmUpConceptId ? (
               /* 10-Question Session Completed Summary View */
               <div
                 style={{
@@ -1346,6 +1394,62 @@ export function AgentTestPage() {
                       {metrics.totalHintsCount}
                     </div>
                   </div>
+                </div>
+
+                {/* 10-Question Mastery Acquisition Gate Status Banner */}
+                <div
+                  style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    borderRadius: '12px',
+                    background:
+                      bktComparison.hintAwareKnowledge >= FORGETTING_ACTIVATION_THRESHOLD
+                        ? 'rgba(16, 185, 129, 0.14)'
+                        : 'rgba(245, 158, 11, 0.14)',
+                    border:
+                      bktComparison.hintAwareKnowledge >= FORGETTING_ACTIVATION_THRESHOLD
+                        ? '1px solid rgba(16, 185, 129, 0.45)'
+                        : '1px solid rgba(245, 158, 11, 0.45)',
+                    color:
+                      bktComparison.hintAwareKnowledge >= FORGETTING_ACTIVATION_THRESHOLD
+                        ? '#6EE7B7'
+                        : '#FDE68A',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    lineHeight: 1.45,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    textAlign: 'left',
+                  }}
+                >
+                  <span>
+                    {bktComparison.hintAwareKnowledge >= FORGETTING_ACTIVATION_THRESHOLD
+                      ? `✅ දැනුම 75% සීමාව පසු කළා (P(L)=${Math.round(
+                          bktComparison.hintAwareKnowledge * 100
+                        )}%)! මෙම පාඩමට දැන් Forgetting Curve මතක කාලසටහන සක්‍රිය වුණා.`
+                      : `🔒 දැනුම තවම 75% සීමාවට අඩුයි (P(L)=${Math.round(
+                          bktComparison.hintAwareKnowledge * 100
+                        )}% < 75%). Forgetting Curve ආරම්භ වීමට පෙර පාඩම නැවත පුහුණු වන්න.`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowForgettingScheduleModal(true)}
+                    style={{
+                      padding: '6px 11px',
+                      borderRadius: '8px',
+                      fontSize: '0.73rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      background: 'rgba(15, 23, 42, 0.75)',
+                      color: '#38BDF8',
+                      border: '1px solid rgba(56, 189, 248, 0.45)',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    ⏳ කාලසටහන බලන්න
+                  </button>
                 </div>
 
                 <button
@@ -1846,6 +1950,10 @@ export function AgentTestPage() {
             <ForgettingCurveScheduleCard
               schedule={evaluatedSchedule}
               onStartWarmUp={handleStartConceptWarmUp}
+              onStartLearningConcept={() => {
+                setShowForgettingScheduleModal(false);
+                handleRestartFullSession();
+              }}
               activeWarmUpConceptId={activeWarmUpConceptId}
               simulatedDaysOffset={simulatedElapsedDays}
               onChangeSimulatedDaysOffset={setSimulatedElapsedDays}

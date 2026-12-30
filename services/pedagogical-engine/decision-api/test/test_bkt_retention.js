@@ -73,4 +73,36 @@ const bkt = new HintAwareBKT();
   console.log('✅ Test 4 Passed: 14-day Ebbinghaus retention forecast curve generated cleanly.');
 }
 
-console.log('\nAll 4 Forgetting Curve & Spaced-Repetition Tests Passed! 🎯');
+// Test 5: Mastery Acquisition Gate — Forgetting Curve stays LOCKED if < 10 questions OR P(L) < 75%
+{
+  const lowMastery = bkt.computeRetentionState({
+    p_prior: 0.54,
+    memoryStability: 2.2,
+    elapsedDays: 5.0,
+    questionsCompleted: 10
+  });
+  assert.strictEqual(lowMastery.forgettingCurveActive, false);
+  assert.strictEqual(lowMastery.revisionRecommended, false);
+  assert.strictEqual(lowMastery.retentionScore, 1.0);
+
+  const incompleteSession = bkt.computeRetentionState({
+    p_prior: 0.82,
+    memoryStability: 2.8,
+    elapsedDays: 4.0,
+    questionsCompleted: 6
+  });
+  assert.strictEqual(incompleteSession.forgettingCurveActive, false);
+  assert.strictEqual(incompleteSession.revisionRecommended, false);
+
+  const masteredSession = bkt.computeRetentionState({
+    p_prior: 0.82,
+    memoryStability: 2.8,
+    elapsedDays: 2.0,
+    questionsCompleted: 10
+  });
+  assert.strictEqual(masteredSession.forgettingCurveActive, true);
+  assert.strictEqual(masteredSession.revisionRecommended, true);
+  console.log('✅ Test 5 Passed: 2-Stage Mastery Gate (10/10 Qs & P(L) >= 75%) blocks premature Forgetting Curve activation.');
+}
+
+console.log('\nAll 5 Forgetting Curve & Mastery Gate Tests Passed! 🎯');

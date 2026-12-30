@@ -131,8 +131,8 @@ export const FORMAL_FSM_RULES: FSMRuleCatalogueEntry[] = [
     category: 'Spaced Memory',
     name: 'Spaced Memory Revision Trigger',
     description:
-      'Triggers when knowledge retention R(t) drops below 70% across elapsed days. Schedules warm-up review.',
-    formalCondition: 'revisionRecommended == true ∨ R(Δt) = exp(-Δt/S_t) < 0.70',
+      'Triggers when an acquired concept (P(L) >= 75%) drops below 70% retention R(t) across elapsed days. Schedules warm-up review.',
+    formalCondition: 'P(L_t) >= 0.75 ∧ (revisionRecommended == true ∨ R(Δt) = exp(-Δt/S_t) < 0.70)',
     targetState: 'REVISION_DUE',
     action: 'SCHEDULE_SPACED_REVIEW',
     animation: 'thinking',
@@ -392,8 +392,9 @@ export function evaluateClientFallbackFSM(
     matched = FORMAL_FSM_RULES[2];
     targetHint = 0;
   } else if (
-    ctx.revisionRecommended === true ||
-    (typeof ctx.retentionScore === 'number' && ctx.retentionScore < 0.7)
+    (ctx.bktKnowledge ?? 0) >= 0.75 &&
+    (ctx.revisionRecommended === true ||
+      (typeof ctx.retentionScore === 'number' && ctx.retentionScore < 0.7))
   ) {
     matched = FORMAL_FSM_RULES[3];
     targetHint = 1;

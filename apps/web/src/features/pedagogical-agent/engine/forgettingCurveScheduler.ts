@@ -1,13 +1,15 @@
 /**
  * Stability-Based Ebbinghaus Forgetting Curve & Spaced-Repetition Review Scheduler (Task 6)
  *
- * Mathematical Model (AD-BKT Step 4):
- *   - Retention probability after Δt days: R(Δt) = exp(-Δt / S_t)
- *   - Decayed prior mastery: P_decayed(L) = P(L_0) + (P(L_t) - P(L_0)) * R(Δt)
- *   - Optimal review day before crossing τ_rev = 0.70: Δt* = -S_t * ln(0.70) ≈ 0.3567 * S_t
- *   - Spaced retrieval boost upon successful review:
- *       Unassisted recall: S_{t+1} = min(30, S_t * 1.38)
- *       Hint-assisted recall: S_{t+1} = min(30, S_t * 1.15)
+ * Two-Phase Pedagogical Architecture (Mastery Acquisition Gate):
+ *   1. Acquisition / Learning Phase (LOCKED):
+ *      - Evaluated cumulatively across all 10 questions of a concept session (Q1 -> Q10).
+ *      - If questionsCompleted < 10 OR final AD-BKT mastery P(L_10) < 0.75 (75%),
+ *        the student has NOT yet acquired the concept -> Forgetting Curve is INACTIVE.
+ *   2. Retention / Spaced-Repetition Phase (ACTIVE):
+ *      - Unlocks ONLY when questionsCompleted >= 10 AND P(L_10) >= 0.75.
+ *      - Retention probability after Δt days: R(Δt) = exp(-Δt / S_t)
+ *      - Triggers 3-Question Micro Warm-Up (REVISION_DUE) when R(Δt) < 0.70.
  */
 
 export type ConceptId =
@@ -16,7 +18,11 @@ export type ConceptId =
   | 'number_bonds_counting'
   | 'basic_subtraction';
 
-export type RevisionUrgency = 'REVISION_DUE' | 'UPCOMING_SOON' | 'RETENTION_STRONG';
+export type RevisionUrgency =
+  | 'REVISION_DUE'
+  | 'UPCOMING_SOON'
+  | 'RETENTION_STRONG'
+  | 'LEARNING_LOCKED';
 
 export interface WarmUpQuestionItem {
   id: string;
@@ -39,27 +45,31 @@ export interface ConceptMemoryRecord {
   titleSi: string;
   titleEn: string;
   icon: string;
-  masteryProbability: number; // P(L_t) in [0.20, 0.99]
+  questionsCompleted: number; // Must reach 10/10 to complete full concept assessment
+  requiredQuestions: number; // 10
+  masteryProbability: number; // Cumulative AD-BKT P(L) across the 10 questions
   memoryStabilityDays: number; // S_t in [1.0, 30.0]
-  baseElapsedDays: number; // Days since last practice
+  baseElapsedDays: number; // Days since mastery acquisition / last spaced review
   reviewCount: number;
   lastReviewedIso: string;
 }
 
 export interface RetentionCurvePoint {
   day: number;
-  retentionScore: number; // R(day) in [0, 1]
-  projectedBoostedRetention: number; // R_boosted(day) if reviewed today
+  retentionScore: number;
+  projectedBoostedRetention: number;
   decayedMastery: number;
   isBelowThreshold: boolean;
 }
 
 export interface EvaluatedConceptSchedule extends ConceptMemoryRecord {
+  forgettingCurveActive: boolean; // True ONLY when questionsCompleted >= 10 && P(L) >= 0.75
+  gateReasonSi: string;
   effectiveElapsedDays: number;
-  retentionScore: number; // R(Δt)
+  retentionScore: number;
   decayedMastery: number;
-  optimalReviewIntervalDays: number; // Δt* = -S_t * ln(0.70)
-  daysUntilReviewDue: number; // max(0, Δt* - Δt)
+  optimalReviewIntervalDays: number;
+  daysUntilReviewDue: number;
   urgency: RevisionUrgency;
   urgencyLabelSi: string;
   urgencyLabelEn: string;
@@ -67,60 +77,71 @@ export interface EvaluatedConceptSchedule extends ConceptMemoryRecord {
   curve14Days: RetentionCurvePoint[];
 }
 
+export const FORGETTING_ACTIVATION_THRESHOLD = 0.75; // 75% AD-BKT Mastery required after 10/10 questions
+export const REQUIRED_ASSESSMENT_QUESTIONS = 10;
 export const RETENTION_REVISION_THRESHOLD = 0.7;
 const BASE_PRIOR_P_L0 = 0.2;
-const STORAGE_KEY_PREFIX = 'mq_forgetting_schedule_v1_';
+const STORAGE_KEY_PREFIX = 'mq_forgetting_schedule_v2_';
 
 export const DEFAULT_CONCEPT_RECORDS: ConceptMemoryRecord[] = [
   {
+    // Previously completed 10/10 with P(L)=82% (>=75% Gate Passed!) -> 1.4 days elapsed -> R(t)=61% (<70% REVISION_DUE)
     conceptId: 'make_ten_addition',
     titleSi: 'දහය සෑදීමේ එකතු කිරීම',
     titleEn: 'Make-10 Bridging Addition',
     icon: '🔟',
-    masteryProbability: 0.78,
+    questionsCompleted: 10,
+    requiredQuestions: 10,
+    masteryProbability: 0.82,
     memoryStabilityDays: 2.8,
-    baseElapsedDays: 1.4, // R(1.4 / 2.8) = exp(-0.5) ≈ 60.6% -> REVISION_DUE (< 70%)!
+    baseElapsedDays: 1.4,
     reviewCount: 2,
     lastReviewedIso: new Date(Date.now() - 1.4 * 86400000).toISOString(),
   },
   {
-    conceptId: 'basic_subtraction',
-    titleSi: 'මූලික අඩු කිරීම',
-    titleEn: 'Basic Single-Digit Subtraction',
-    icon: '➖',
-    masteryProbability: 0.72,
-    memoryStabilityDays: 2.4,
-    baseElapsedDays: 1.1, // R(1.1 / 2.4) ≈ 63.2% -> REVISION_DUE (< 70%)!
-    reviewCount: 1,
-    lastReviewedIso: new Date(Date.now() - 1.1 * 86400000).toISOString(),
-  },
-  {
+    // Previously completed 10/10 with P(L)=86% (>=75% Gate Passed!) -> 0.3 days elapsed -> R(t)=94% (RETENTION_STRONG)
     conceptId: 'number_bonds_counting',
     titleSi: 'සංඛ්‍යා බැඳීම් සහ ගණන් කිරීම',
     titleEn: 'Number Bonds & Dot Counting',
     icon: '🔵',
-    masteryProbability: 0.84,
-    memoryStabilityDays: 4.5,
-    baseElapsedDays: 1.1, // R(1.1 / 4.5) ≈ 78.3% -> UPCOMING_SOON
+    questionsCompleted: 10,
+    requiredQuestions: 10,
+    masteryProbability: 0.86,
+    memoryStabilityDays: 4.6,
+    baseElapsedDays: 0.3,
     reviewCount: 3,
-    lastReviewedIso: new Date(Date.now() - 1.1 * 86400000).toISOString(),
+    lastReviewedIso: new Date(Date.now() - 0.3 * 86400000).toISOString(),
   },
   {
+    // Current Live 10-Question Session Concept! Starts in Acquisition Phase (0/10) until student finishes 10 Qs with P(L)>=75%
     conceptId: 'single_digit_addition',
-    titleSi: 'තනි ඉලක්කම් එකතු කිරීම',
-    titleEn: 'Single-Digit Addition',
+    titleSi: 'තනි ඉලක්කම් එකතු කිරීම (වත්මන් පාඩම)',
+    titleEn: 'Single-Digit Addition (Active 10-Q Session)',
     icon: '➕',
-    masteryProbability: 0.86,
-    memoryStabilityDays: 5.2,
-    baseElapsedDays: 0.2, // R(0.2 / 5.2) ≈ 96.2% -> RETENTION_STRONG
-    reviewCount: 4,
-    lastReviewedIso: new Date(Date.now() - 0.2 * 86400000).toISOString(),
+    questionsCompleted: 0,
+    requiredQuestions: 10,
+    masteryProbability: 0.2,
+    memoryStabilityDays: 3.0,
+    baseElapsedDays: 0.0,
+    reviewCount: 0,
+    lastReviewedIso: new Date().toISOString(),
+  },
+  {
+    // Attempted 10/10 earlier, but P(L)=54% (< 75% Mastery Gate!) -> Forgetting Curve stays LOCKED (needs guided learning first)
+    conceptId: 'basic_subtraction',
+    titleSi: 'මූලික අඩු කිරීම',
+    titleEn: 'Basic Single-Digit Subtraction',
+    icon: '➖',
+    questionsCompleted: 10,
+    requiredQuestions: 10,
+    masteryProbability: 0.54,
+    memoryStabilityDays: 2.2,
+    baseElapsedDays: 1.2,
+    reviewCount: 0,
+    lastReviewedIso: new Date(Date.now() - 1.2 * 86400000).toISOString(),
   },
 ];
 
-/**
- * Tailored 3-Question Micro Warm-Up Queues per Concept (EASY_SCAFFOLD difficulty for ADHD retrieval confidence)
- */
 export const CONCEPT_WARMUP_QUESTIONS: Record<ConceptId, WarmUpQuestionItem[]> = {
   single_digit_addition: [
     {
@@ -320,7 +341,7 @@ export function loadStudentConceptRecords(studentId = 'student_trial_01'): Conce
     const raw = window.localStorage.getItem(`${STORAGE_KEY_PREFIX}${studentId}`);
     if (raw) {
       const parsed = JSON.parse(raw) as ConceptMemoryRecord[];
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0].questionsCompleted === 'number') {
         return parsed;
       }
     }
@@ -348,10 +369,6 @@ export function resetStudentConceptRecords(studentId = 'student_trial_01'): Conc
   return fresh;
 }
 
-/**
- * Generates a 14-day Ebbinghaus Retention Curve R(t) = exp(-t / S_t)
- * alongside the projected post-review curve S_{t+1} = min(30, S_t * 1.38).
- */
 export function build14DayRetentionCurve(
   masteryProbability: number,
   memoryStabilityDays: number,
@@ -378,51 +395,99 @@ export function build14DayRetentionCurve(
 }
 
 /**
- * Evaluates all tracked concepts with optional simulated extra elapsed days (Δt offset)
- * and active live session AD-BKT metrics for `single_digit_addition`.
+ * Evaluates all tracked concepts enforcing the 10-Question & P(L) >= 75% Mastery Acquisition Gate.
  */
 export function evaluateSpacedRepetitionSchedule(
   records: ConceptMemoryRecord[],
   options: {
     extraElapsedDaysOffset?: number;
+    liveAdditionQuestionsAnswered?: number;
     liveAdditionMastery?: number;
     liveAdditionStability?: number;
   } = {}
 ): EvaluatedConceptSchedule[] {
   const offsetDays = Math.max(0, Number(options.extraElapsedDaysOffset) || 0);
 
+  const urgencyRank: Record<RevisionUrgency, number> = {
+    REVISION_DUE: 0,
+    UPCOMING_SOON: 1,
+    RETENTION_STRONG: 2,
+    LEARNING_LOCKED: 3,
+  };
+
   const evaluated = records.map((rec) => {
     const isLiveAddition = rec.conceptId === 'single_digit_addition';
+    const liveQs = options.liveAdditionQuestionsAnswered ?? 0;
+    const isActivelyAssessingLive = isLiveAddition && liveQs > 0 && liveQs < rec.requiredQuestions;
+    const hasCompleted10Previously = rec.questionsCompleted >= rec.requiredQuestions;
+
+    const qDone = isLiveAddition
+      ? hasCompleted10Previously && liveQs === 0
+        ? rec.questionsCompleted
+        : liveQs
+      : rec.questionsCompleted;
+
     const pL =
-      isLiveAddition && typeof options.liveAdditionMastery === 'number' && options.liveAdditionMastery > 0.21
+      isLiveAddition && typeof options.liveAdditionMastery === 'number' && liveQs > 0
         ? options.liveAdditionMastery
+        : isActivelyAssessingLive
+        ? rec.masteryProbability
         : rec.masteryProbability;
+
     const stability =
-      isLiveAddition && typeof options.liveAdditionStability === 'number' && options.liveAdditionStability > 0
+      isLiveAddition && typeof options.liveAdditionStability === 'number' && liveQs > 0
         ? options.liveAdditionStability
         : rec.memoryStabilityDays;
 
-    const effectiveElapsedDays = Number((rec.baseElapsedDays + offsetDays).toFixed(2));
+    // 2-Condition Mastery Gate:
+    //   (1) Full 10-question assessment completed (qDone >= 10)
+    //   (2) Cumulative AD-BKT mastery P(L_10) >= 0.75 (75%)
+    const forgettingCurveActive =
+      qDone >= rec.requiredQuestions && pL >= FORGETTING_ACTIVATION_THRESHOLD;
+
+    const effectiveElapsedDays = forgettingCurveActive
+      ? Number((rec.baseElapsedDays + offsetDays).toFixed(2))
+      : 0.0;
+
     const retentionScore =
-      effectiveElapsedDays > 0 ? Math.exp(-effectiveElapsedDays / Math.max(0.5, stability)) : 1.0;
+      forgettingCurveActive && effectiveElapsedDays > 0
+        ? Math.exp(-effectiveElapsedDays / Math.max(0.5, stability))
+        : 1.0;
+
     const decayedMastery =
-      effectiveElapsedDays > 0
+      forgettingCurveActive && effectiveElapsedDays > 0
         ? BASE_PRIOR_P_L0 + (pL - BASE_PRIOR_P_L0) * retentionScore
         : pL;
 
     const optimalReviewIntervalDays = Number(
       Math.max(0.5, -Math.max(0.5, stability) * Math.log(RETENTION_REVISION_THRESHOLD)).toFixed(1)
     );
-    const daysUntilReviewDue = Number(
-      Math.max(0, optimalReviewIntervalDays - effectiveElapsedDays).toFixed(1)
-    );
+    const daysUntilReviewDue = forgettingCurveActive
+      ? Number(Math.max(0, optimalReviewIntervalDays - effectiveElapsedDays).toFixed(1))
+      : 0;
 
     let urgency: RevisionUrgency = 'RETENTION_STRONG';
     let urgencyLabelSi = 'මතකයේ හොඳින් ඇත';
     let urgencyLabelEn = 'Strong Memory';
     let nextReviewTextSi = `දින ${daysUntilReviewDue} කින් පුනරීක්ෂණය`;
+    let gateReasonSi = `ප්‍රශ්න ${qDone}/${rec.requiredQuestions} අවසන් · P(L)=${Math.round(pL * 100)}% ≥ 75% (Forgetting Curve සක්‍රියයි)`;
 
-    if (retentionScore < RETENTION_REVISION_THRESHOLD) {
+    if (!forgettingCurveActive) {
+      urgency = 'LEARNING_LOCKED';
+      urgencyLabelSi = 'තවමත් ප්‍රගුණ කර නැත';
+      urgencyLabelEn = 'Learning Phase (Curve Locked)';
+      if (qDone < rec.requiredQuestions) {
+        gateReasonSi = `ප්‍රශ්න ${qDone}/${rec.requiredQuestions} ඇගයෙමින් පවතී · වත්මන් P(L)=${Math.round(
+          pL * 100
+        )}% (ප්‍රශ්න 10 අවසානයේ P(L) ≥ 75% නම් Forgetting Curve ඇරඹේ)`;
+        nextReviewTextSi = `ප්‍රශ්න ${rec.requiredQuestions}ම සම්පූර්ණ කරන්න (${qDone}/${rec.requiredQuestions})`;
+      } else {
+        gateReasonSi = `ප්‍රශ්න 10 අවසන් නමුත් P(L)=${Math.round(
+          pL * 100
+        )}% < 75% — මුලින්ම පාඩම ඉගෙනගෙන 75% සීමාව පසු කළ යුතුය`;
+        nextReviewTextSi = `දැනුම ${Math.round(pL * 100)}% (< 75% සීමාව) · Forgetting Curve අක්‍රියයි`;
+      }
+    } else if (retentionScore < RETENTION_REVISION_THRESHOLD) {
       urgency = 'REVISION_DUE';
       urgencyLabelSi = 'දැන් මතක් කරගමු';
       urgencyLabelEn = 'Revision Due Now';
@@ -437,8 +502,11 @@ export function evaluateSpacedRepetitionSchedule(
 
     return {
       ...rec,
+      questionsCompleted: qDone,
       masteryProbability: Number(pL.toFixed(4)),
       memoryStabilityDays: Number(stability.toFixed(2)),
+      forgettingCurveActive,
+      gateReasonSi,
       effectiveElapsedDays,
       retentionScore: Number(retentionScore.toFixed(4)),
       decayedMastery: Number(decayedMastery.toFixed(4)),
@@ -452,13 +520,43 @@ export function evaluateSpacedRepetitionSchedule(
     };
   });
 
-  // Sort strictly by urgency / lowest retention first so REVISION_DUE concepts sit at top of queue
-  return evaluated.sort((a, b) => a.retentionScore - b.retentionScore);
+  // Sort active REVISION_DUE first, then UPCOMING_SOON, then RETENTION_STRONG, then LEARNING_LOCKED at bottom
+  return evaluated.sort((a, b) => {
+    const rankDiff = urgencyRank[a.urgency] - urgencyRank[b.urgency];
+    if (rankDiff !== 0) return rankDiff;
+    return a.retentionScore - b.retentionScore;
+  });
+}
+
+/**
+ * Records the final outcome of a full 10-question concept assessment.
+ * Unlocks Forgetting Curve tracking ONLY if final AD-BKT mastery P(L_10) >= 0.75.
+ */
+export function recordConcept10QuestionOutcome(
+  records: ConceptMemoryRecord[],
+  conceptId: ConceptId,
+  finalMastery: number,
+  finalStability: number,
+  questionsCompleted = 10
+): ConceptMemoryRecord[] {
+  return records.map((rec) => {
+    if (rec.conceptId !== conceptId) return rec;
+    const clampedP = Number(Math.max(0.2, Math.min(0.99, finalMastery)).toFixed(4));
+    const clampedS = Number(Math.max(1.0, Math.min(30.0, finalStability)).toFixed(2));
+    return {
+      ...rec,
+      questionsCompleted: Math.max(0, questionsCompleted),
+      masteryProbability: clampedP,
+      memoryStabilityDays: clampedS,
+      baseElapsedDays: 0.0,
+      lastReviewedIso: new Date().toISOString(),
+    };
+  });
 }
 
 /**
  * Applies spaced-retrieval stability expansion S_{t+1} and resets elapsed decay Δt -> 0
- * when a learner completes a 3-question micro warm-up review for a concept.
+ * when a learner completes a 3-question micro warm-up review for an already-acquired concept.
  */
 export function applyConceptReviewCompletion(
   records: ConceptMemoryRecord[],
@@ -478,6 +576,7 @@ export function applyConceptReviewCompletion(
 
     return {
       ...rec,
+      questionsCompleted: Math.max(rec.questionsCompleted, rec.requiredQuestions),
       masteryProbability: nextMastery,
       memoryStabilityDays: nextStability,
       baseElapsedDays: 0.0,

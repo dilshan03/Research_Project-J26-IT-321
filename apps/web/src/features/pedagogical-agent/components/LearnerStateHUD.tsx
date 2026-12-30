@@ -223,6 +223,9 @@ export const LearnerStateHUD: React.FC<LearnerStateHUDProps> = ({
   const isMastered = bktComparison.isMastered;
   const masteryProtected = Boolean(bktComparison.masteryProtected);
   const falseDemotionPrevented = bktComparison.falseDemotionPrevented ?? 0.0;
+  const forgettingCurveActive = Boolean(bktComparison.forgettingCurveActive);
+  const questionsAnsweredCount = bktComparison.questionsAnsweredCount ?? 0;
+  const requiredQuestionsForGate = bktComparison.requiredQuestionsForGate ?? 10;
   const retentionScore = bktComparison.retentionScore ?? 1.0;
   const memoryStability = bktComparison.memoryStability ?? 1.0;
   const decayedKnowledge = bktComparison.decayedKnowledge ?? pL_hintAware;
@@ -894,14 +897,46 @@ export const LearnerStateHUD: React.FC<LearnerStateHUDProps> = ({
               fontWeight: 800,
               padding: '2px 8px',
               borderRadius: '10px',
-              background: revisionRecommended ? 'rgba(245, 158, 11, 0.22)' : 'rgba(16, 185, 129, 0.2)',
-              color: revisionRecommended ? '#FBBF24' : '#34D399',
-              border: revisionRecommended ? '1px solid #F59E0B' : '1px solid #10B981'
+              background: !forgettingCurveActive
+                ? 'rgba(148, 163, 184, 0.18)'
+                : revisionRecommended
+                ? 'rgba(245, 158, 11, 0.22)'
+                : 'rgba(16, 185, 129, 0.2)',
+              color: !forgettingCurveActive
+                ? '#CBD5E1'
+                : revisionRecommended
+                ? '#FBBF24'
+                : '#34D399',
+              border: !forgettingCurveActive
+                ? '1px solid rgba(148, 163, 184, 0.4)'
+                : revisionRecommended
+                ? '1px solid #F59E0B'
+                : '1px solid #10B981'
             }}
           >
-            {revisionRecommended ? '🔔 REVISION DUE' : '✅ RETENTION STRONG'}
+            {!forgettingCurveActive
+              ? `🔒 GATE: ${questionsAnsweredCount}/${requiredQuestionsForGate} Qs`
+              : revisionRecommended
+              ? '🔔 REVISION DUE'
+              : '✅ RETENTION STRONG'}
           </span>
         </div>
+
+        {!forgettingCurveActive && (
+          <div
+            style={{
+              padding: '6px 8px',
+              borderRadius: '7px',
+              background: 'rgba(15, 23, 42, 0.72)',
+              border: '1px dashed rgba(148, 163, 184, 0.35)',
+              color: '#CBD5E1',
+              fontSize: '0.68rem',
+              lineHeight: 1.4
+            }}
+          >
+            🔒 <b>Mastery Gate:</b> Complete all <b>{requiredQuestionsForGate} questions</b> ({questionsAnsweredCount}/{requiredQuestionsForGate} done) with AD-BKT <b>P(L) ≥ 75%</b> (currently {Math.round(pL_hintAware * 100)}%) to activate Forgetting Curve decay for this live concept.
+          </div>
+        )}
 
         {/* Interactive Time-Gap Simulator Buttons (0d / 1d / 3d / 5d / 7d) */}
         {onChangeElapsedDays && (

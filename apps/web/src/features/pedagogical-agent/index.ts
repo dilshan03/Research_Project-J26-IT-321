@@ -18,6 +18,8 @@ export { ACTION_SPEECH_MAP } from './dialogue/actionSpeechMap';
 export { AGENTS, AGENT_LIST, getAgentConfig } from './agents/registry';
 export { FORMAL_FSM_RULES, FORMAL_FSM_STATES, evaluateClientFallbackFSM } from './engine/fsmRuleCatalogue';
 export {
+  FORGETTING_ACTIVATION_THRESHOLD,
+  REQUIRED_ASSESSMENT_QUESTIONS,
   RETENTION_REVISION_THRESHOLD,
   DEFAULT_CONCEPT_RECORDS,
   CONCEPT_WARMUP_QUESTIONS,
@@ -26,6 +28,7 @@ export {
   resetStudentConceptRecords,
   build14DayRetentionCurve,
   evaluateSpacedRepetitionSchedule,
+  recordConcept10QuestionOutcome,
   applyConceptReviewCompletion,
   type ConceptId,
   type RevisionUrgency,

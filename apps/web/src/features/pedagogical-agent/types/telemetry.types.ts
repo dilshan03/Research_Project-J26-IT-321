@@ -133,12 +133,16 @@ export interface BKTComparisonState {
   // Step 3: AD-BKT False Mastery Demotion Protection
   masteryProtected?: boolean;
   falseDemotionPrevented?: number;
-  // Step 4: Stability-Based Forgetting & Knowledge Retention
+  // Step 4: Stability-Based Forgetting & Knowledge Retention (Gated on 10/10 Qs & P(L) >= 75%)
+  forgettingCurveActive?: boolean;    // True ONLY when 10/10 questions evaluated AND P(L) >= 0.75
+  questionsAnsweredCount?: number;    // Distinct questions answered in current 10-Q assessment
+  requiredQuestionsForGate?: number;  // Default 10
+  forgettingActivationThreshold?: number; // Default 0.75
   retentionScore?: number;            // R(t) = exp(-elapsedDays / memoryStability)
   memoryStability?: number;           // S_t in days
   decayedKnowledge?: number;          // P(L) after time decay
   elapsedDays?: number;               // Simulated or actual elapsed days since practice
-  revisionRecommended?: boolean;      // True when R(t) < 0.70
+  revisionRecommended?: boolean;      // True when forgettingCurveActive && R(t) < 0.70
   optimalNextReviewDays?: number;     // -S_t * ln(0.70)
 }
 

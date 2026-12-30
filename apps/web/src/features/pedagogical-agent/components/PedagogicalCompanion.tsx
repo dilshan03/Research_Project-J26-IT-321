@@ -247,12 +247,12 @@ export const PedagogicalCompanion: React.FC<PedagogicalCompanionProps> = ({
         </div>
       </div>
 
-      {/* 4-Character 3D Companion Switcher Bar (Kid-Friendly 1-Click Friend Picker) */}
+      {/* 7-Character 3D Companion Switcher Bar (Kid-Friendly 1-Click Friend Picker) */}
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-          gap: '6px',
+          gap: '5px',
         }}
       >
         {AGENT_LIST.map((ag) => {
@@ -275,19 +275,18 @@ export const PedagogicalCompanion: React.FC<PedagogicalCompanionProps> = ({
               }}
               title={`${ag.nameSi} (${ag.name}) තෝරන්න`}
               style={{
-                padding: '5px 4px',
-                borderRadius: '12px',
+                padding: '4px 5px',
+                borderRadius: '10px',
                 cursor: 'pointer',
                 display: 'flex',
-                flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '1px',
+                gap: '4px',
                 transition: 'all 0.18s ease',
                 background: isSelected
                   ? isLight
-                    ? `${ag.accentColor}18`
-                    : `${ag.accentColor}2E`
+                    ? `${ag.accentColor}1A`
+                    : `${ag.accentColor}33`
                   : isLight
                   ? '#F8FAFC'
                   : 'rgba(30, 41, 59, 0.65)',
@@ -296,13 +295,13 @@ export const PedagogicalCompanion: React.FC<PedagogicalCompanionProps> = ({
                   : isLight
                   ? '1px solid #E2E8F0'
                   : '1px solid rgba(255, 255, 255, 0.08)',
-                boxShadow: isSelected ? `0 3px 10px ${ag.accentColor}28` : 'none',
+                boxShadow: isSelected ? `0 2px 8px ${ag.accentColor}28` : 'none',
               }}
             >
-              <span style={{ fontSize: '1.05rem', lineHeight: 1.1 }}>{ag.emoji}</span>
+              <span style={{ fontSize: '0.92rem', lineHeight: 1, flexShrink: 0 }}>{ag.emoji}</span>
               <span
                 style={{
-                  fontSize: '0.64rem',
+                  fontSize: '0.62rem',
                   fontWeight: 800,
                   color: isSelected
                     ? isLight

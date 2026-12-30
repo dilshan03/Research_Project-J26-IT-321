@@ -205,6 +205,7 @@ export function ProceduralCompanionModel({ agentId }: ProceduralCompanionProps) 
   const rightEarRef = useRef<THREE.Group>(null);
   const trunkRef = useRef<THREE.Group>(null);
   const hoverRingRef = useRef<THREE.Mesh>(null);
+  const heartBadgeRef = useRef<THREE.Group>(null);
 
   const actionStartRef = useRef<number>(0);
 
@@ -301,7 +302,537 @@ export function ProceduralCompanionModel({ agentId }: ProceduralCompanionProps) 
       const ringPulse = 1.0 + Math.sin(t * 4.0) * 0.08;
       hoverRingRef.current.scale.set(ringPulse, ringPulse, 1);
     }
+
+    if (heartBadgeRef.current) {
+      const beatSpeed = currentAction === 'correctCelebrate' || isSpeaking ? 7.5 : 3.2;
+      const heartScale = 1.0 + Math.abs(Math.sin(t * beatSpeed)) * 0.09;
+      heartBadgeRef.current.scale.set(heartScale, heartScale, heartScale);
+    }
   });
+
+  // =========================================================================
+  // NEW 1. ROVER BUDDY (රෝවර් බඩී) — Cute Yellow Binocular Tracked Robot (Image 1)
+  // =========================================================================
+  if (agentId === 'rover_bot') {
+    return (
+      <group position={[0, -0.06, 0]}>
+        <group ref={rootRef}>
+          {/* Left & Right Triangular Caterpillar Tank Treads */}
+          {[-0.35, 0.35].map((tx, sideIdx) => (
+            <group key={sideIdx} position={[tx, -0.58, 0.02]}>
+              {/* Dark Rubber Track Belt Housing */}
+              <mesh position={[0, 0.02, 0]} castShadow>
+                <boxGeometry args={[0.15, 0.32, 0.56]} />
+                <meshStandardMaterial color="#27272A" roughness={0.78} metalness={0.15} />
+              </mesh>
+              {/* Front & Rear Rounded Track Rollers */}
+              <mesh position={[0, -0.04, 0.24]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.11, 0.11, 0.152, 18]} />
+                <meshStandardMaterial color="#27272A" roughness={0.78} />
+              </mesh>
+              <mesh position={[0, -0.03, -0.24]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.12, 0.12, 0.152, 18]} />
+                <meshStandardMaterial color="#27272A" roughness={0.78} />
+              </mesh>
+              {/* Top Apex Sprocket Roller (Triangular Profile) */}
+              <mesh position={[0, 0.15, -0.05]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.095, 0.095, 0.152, 18]} />
+                <meshStandardMaterial color="#27272A" roughness={0.78} />
+              </mesh>
+              {/* Metallic Silver Road Wheels on Outer Track Side */}
+              {[
+                { y: -0.04, z: 0.2, r: 0.082 },
+                { y: -0.03, z: -0.18, r: 0.092 },
+                { y: 0.13, z: -0.04, r: 0.072 },
+              ].map((w, wIdx) => (
+                <mesh
+                  key={wIdx}
+                  position={[sideIdx === 0 ? -0.078 : 0.078, w.y, w.z]}
+                  rotation={[0, 0, Math.PI / 2]}
+                >
+                  <cylinderGeometry args={[w.r, w.r, 0.025, 16]} />
+                  <meshStandardMaterial color="#CBD5E1" roughness={0.3} metalness={0.55} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+
+          {/* Boxy Golden-Amber Cube Torso Chassis */}
+          <mesh position={[0, -0.26, 0]} castShadow>
+            <boxGeometry args={[0.54, 0.46, 0.46]} />
+            <meshStandardMaterial color="#F59E0B" roughness={0.34} metalness={0.18} />
+          </mesh>
+
+          {/* Warm Amber Front Compactor Door Panel */}
+          <mesh position={[0, -0.31, 0.235]}>
+            <boxGeometry args={[0.46, 0.28, 0.02]} />
+            <meshStandardMaterial color="#FBBF24" roughness={0.36} metalness={0.12} />
+          </mesh>
+
+          {/* Cute Red & Dark Emblem Badge on Lower-Right Chest */}
+          <mesh position={[-0.12, -0.4, 0.248]}>
+            <boxGeometry args={[0.14, 0.048, 0.012]} />
+            <meshStandardMaterial color="#1E293B" roughness={0.4} />
+          </mesh>
+          <mesh position={[-0.03, -0.4, 0.252]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.024, 0.024, 0.014, 14]} />
+            <meshStandardMaterial color="#EF4444" emissive="#DC2626" emissiveIntensity={0.45} />
+          </mesh>
+
+          {/* Brushed Metallic Silver Upper Chest Control Panel */}
+          <mesh position={[0, -0.09, 0.01]} castShadow>
+            <boxGeometry args={[0.56, 0.13, 0.48]} />
+            <meshStandardMaterial color="#CBD5E1" roughness={0.28} metalness={0.48} />
+          </mesh>
+
+          {/* Solar Charge LED Display on Chest Panel */}
+          <mesh position={[0.06, -0.09, 0.253]}>
+            <boxGeometry args={[0.18, 0.065, 0.012]} />
+            <meshStandardMaterial color="#0F172A" roughness={0.2} />
+          </mesh>
+          {[-0.04, 0.01, 0.06].map((bx, bIdx) => (
+            <mesh key={bIdx} position={[0.05 + bx, -0.09, 0.261]}>
+              <boxGeometry args={[0.032, 0.036, 0.008]} />
+              <meshStandardMaterial
+                color={bIdx === 2 ? '#4ADE80' : '#FACC15'}
+                emissive={bIdx === 2 ? '#22C55E' : '#F59E0B'}
+                emissiveIntensity={0.9}
+              />
+            </mesh>
+          ))}
+          <mesh position={[-0.14, -0.09, 0.255]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.022, 0.022, 0.015, 14]} />
+            <meshStandardMaterial color="#EF4444" emissive="#EF4444" emissiveIntensity={0.5} />
+          </mesh>
+
+          {/* Dark Side Panel Vents */}
+          {[-0.275, 0.275].map((sx, sIdx) => (
+            <mesh key={sIdx} position={[sx, -0.28, 0]}>
+              <boxGeometry args={[0.015, 0.26, 0.32]} />
+              <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.3} />
+            </mesh>
+          ))}
+
+          {/* Articulated Left Hazard-Striped Arm & Mechanical U-Claw (+X) */}
+          <group ref={leftArmRef} position={[0.32, -0.14, 0.08]}>
+            <mesh position={[0.07, -0.13, 0.06]} rotation={[-0.35, 0, 0.18]} castShadow>
+              <boxGeometry args={[0.095, 0.24, 0.095]} />
+              <meshStandardMaterial color="#FBBF24" roughness={0.35} metalness={0.2} />
+            </mesh>
+            {/* Dark Hazard Stripe Band */}
+            <mesh position={[0.08, -0.15, 0.07]} rotation={[-0.35, 0, 0.18]}>
+              <boxGeometry args={[0.102, 0.065, 0.102]} />
+              <meshStandardMaterial color="#1E293B" roughness={0.45} />
+            </mesh>
+            {/* Two-Pronged Metallic Gripper Claw */}
+            <group position={[0.11, -0.27, 0.13]}>
+              <mesh position={[0, 0.025, 0.04]}>
+                <boxGeometry args={[0.085, 0.036, 0.11]} />
+                <meshStandardMaterial color="#CBD5E1" roughness={0.3} metalness={0.5} />
+              </mesh>
+              <mesh position={[0, -0.03, 0.04]}>
+                <boxGeometry args={[0.085, 0.036, 0.11]} />
+                <meshStandardMaterial color="#94A3B8" roughness={0.35} metalness={0.5} />
+              </mesh>
+            </group>
+          </group>
+
+          {/* Articulated Right Hazard-Striped Arm & Mechanical U-Claw (-X) */}
+          <group ref={rightArmRef} position={[-0.32, -0.14, 0.08]}>
+            <mesh position={[-0.07, -0.13, 0.06]} rotation={[-0.35, 0, -0.18]} castShadow>
+              <boxGeometry args={[0.095, 0.24, 0.095]} />
+              <meshStandardMaterial color="#FBBF24" roughness={0.35} metalness={0.2} />
+            </mesh>
+            <mesh position={[-0.08, -0.15, 0.07]} rotation={[-0.35, 0, -0.18]}>
+              <boxGeometry args={[0.102, 0.065, 0.102]} />
+              <meshStandardMaterial color="#1E293B" roughness={0.45} />
+            </mesh>
+            <group position={[-0.11, -0.27, 0.13]}>
+              <mesh position={[0, 0.025, 0.04]}>
+                <boxGeometry args={[0.085, 0.036, 0.11]} />
+                <meshStandardMaterial color="#CBD5E1" roughness={0.3} metalness={0.5} />
+              </mesh>
+              <mesh position={[0, -0.03, 0.04]}>
+                <boxGeometry args={[0.085, 0.036, 0.11]} />
+                <meshStandardMaterial color="#94A3B8" roughness={0.35} metalness={0.5} />
+              </mesh>
+            </group>
+          </group>
+
+          {/* Slender Articulated Yellow Neck & Iconic Twin Binocular Head */}
+          <mesh position={[0, 0.08, -0.01]} rotation={[-0.12, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.058, 0.075, 0.24, 16]} />
+            <meshStandardMaterial color="#F59E0B" roughness={0.35} metalness={0.25} />
+          </mesh>
+
+          <group ref={headRef} position={[0, 0.3, 0.03]}>
+            {/* Central Yellow Neck/Bridge Pivot */}
+            <mesh position={[0, -0.05, -0.02]}>
+              <boxGeometry args={[0.14, 0.13, 0.16]} />
+              <meshStandardMaterial color="#FBBF24" roughness={0.35} metalness={0.2} />
+            </mesh>
+
+            {/* Vocal Chirp Speaker Grille (Pulses with Sinhala Voice!) */}
+            <group ref={mouthRef} position={[0, -0.11, 0.08]}>
+              <mesh>
+                <boxGeometry args={[0.09, 0.038, 0.04]} />
+                <meshStandardMaterial
+                  color="#38BDF8"
+                  emissive="#0EA5E9"
+                  emissiveIntensity={isSpeaking ? 1.3 : 0.35}
+                />
+              </mesh>
+            </group>
+
+            {/* Left & Right Expressive Puppy-Tilted Binocular Eye Pods */}
+            {[
+              { x: -0.175, tiltZ: 0.12, isLeft: false },
+              { x: 0.175, tiltZ: -0.12, isLeft: true },
+            ].map((eye, idx) => (
+              <group key={idx} position={[eye.x, 0.05, 0.04]} rotation={[0, 0, eye.tiltZ]}>
+                {/* Outer Teardrop/Rounded Metallic Binocular Barrel */}
+                <mesh rotation={[Math.PI / 2, 0, 0]} scale={[1.18, 1, 0.96]} castShadow>
+                  <cylinderGeometry args={[0.15, 0.135, 0.28, 24]} />
+                  <meshStandardMaterial color="#94A3B8" roughness={0.32} metalness={0.5} />
+                </mesh>
+                {/* Cream-White Front Lens Bezel Plate */}
+                <mesh position={[0, 0, 0.142]} rotation={[Math.PI / 2, 0, 0]} scale={[1.14, 1, 0.92]}>
+                  <cylinderGeometry args={[0.138, 0.138, 0.016, 24]} />
+                  <meshStandardMaterial color="#F8FAFC" roughness={0.35} />
+                </mesh>
+                {/* Dark Optical Rim */}
+                <mesh position={[0, 0, 0.151]} rotation={[Math.PI / 2, 0, 0]}>
+                  <cylinderGeometry args={[0.102, 0.102, 0.014, 24]} />
+                  <meshStandardMaterial color="#1E293B" roughness={0.2} metalness={0.6} />
+                </mesh>
+                {/* Huge Glossy Warm-Espresso Blinking Lens Pupil */}
+                <mesh
+                  ref={eye.isLeft ? leftEyeRef : rightEyeRef}
+                  position={[0, 0, 0.155]}
+                  scale={[1, 1, 0.42]}
+                >
+                  <sphereGeometry args={[0.092, 22, 22]} />
+                  <meshStandardMaterial color="#1C1917" roughness={0.06} metalness={0.25} />
+                </mesh>
+                {/* Warm Amber Lower Iris Reflection */}
+                <mesh position={[-0.02, -0.025, 0.184]} scale={[1, 0.7, 0.3]}>
+                  <sphereGeometry args={[0.036, 12, 12]} />
+                  <meshBasicMaterial color="#78350F" />
+                </mesh>
+                {/* Big Cute White Specular Catchlights */}
+                <mesh position={[0.028, 0.032, 0.192]}>
+                  <sphereGeometry args={[0.024, 12, 12]} />
+                  <meshBasicMaterial color="#FFFFFF" />
+                </mesh>
+                <mesh position={[-0.032, -0.022, 0.19]}>
+                  <sphereGeometry args={[0.011, 10, 10]} />
+                  <meshBasicMaterial color="#FFFFFF" />
+                </mesh>
+              </group>
+            ))}
+          </group>
+        </group>
+      </group>
+    );
+  }
+
+  // =========================================================================
+  // NEW 2 & 3. MITHURU BOT (💚 Image 2) & ROSA BOT (🩷 Image 3) — Chubby Care-Bots
+  // =========================================================================
+  if (agentId === 'mithuru_bot' || agentId === 'rosa_bot') {
+    const isRosa = agentId === 'rosa_bot';
+    const bodyColor = isRosa ? '#FFF5F7' : '#FFFFFF';
+    const bodyRoughness = isRosa ? 0.14 : 0.3;
+    const accentMain = isRosa ? '#F472B6' : '#84CC16';
+    const accentSoft = isRosa ? '#FBCFE8' : '#BEF264';
+    const faceGlow = isRosa ? '#FFF1F2' : '#D9F99D';
+    const faceEmissive = isRosa ? '#F472B6' : '#84CC16';
+    // Image 2 has heart centered on chest; Image 3 has glowing heart on upper-left chest!
+    const heartPos: [number, number, number] = isRosa ? [0.155, -0.09, 0.415] : [0, -0.1, 0.445];
+    const heartRotY = isRosa ? 0.28 : 0;
+
+    return (
+      <group position={[0, -0.06, 0]}>
+        <group ref={rootRef}>
+          {/* Chubby Rounded Pear/Egg Belly Torso */}
+          <mesh position={[0, -0.24, 0]} scale={[1.06, 1.02, 0.94]} castShadow>
+            <sphereGeometry args={[0.46, 36, 36]} />
+            <meshStandardMaterial
+              color={bodyColor}
+              roughness={bodyRoughness}
+              metalness={isRosa ? 0.08 : 0.02}
+            />
+          </mesh>
+
+          {/* Subtle Glowing Hip Discs for Rosa (Image 3 detail) */}
+          {isRosa &&
+            [-0.44, 0.44].map((hx, hIdx) => (
+              <mesh
+                key={hIdx}
+                position={[hx, -0.34, 0.06]}
+                rotation={[0, hIdx === 0 ? -Math.PI / 2.3 : Math.PI / 2.3, 0]}
+              >
+                <torusGeometry args={[0.075, 0.014, 12, 24]} />
+                <meshStandardMaterial
+                  color="#FBCFE8"
+                  emissive="#F472B6"
+                  emissiveIntensity={0.85}
+                />
+              </mesh>
+            ))}
+
+          {/* Signature Glowing Heart Chest Emblem (Center for Mithuru 💚 / Left-Chest for Rosa 🩷) */}
+          <group ref={heartBadgeRef} position={heartPos} rotation={[0, heartRotY, 0]}>
+            {/* Outer Colored Ring */}
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.105, 0.105, 0.022, 28]} />
+              <meshStandardMaterial
+                color={accentMain}
+                emissive={isRosa ? '#EC4899' : '#4D7C0F'}
+                emissiveIntensity={isRosa ? 0.45 : 0.15}
+                roughness={0.25}
+              />
+            </mesh>
+            {/* Inner Circle Disc */}
+            <mesh position={[0, 0, 0.006]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.082, 0.082, 0.024, 28]} />
+              <meshStandardMaterial
+                color={isRosa ? '#FB7185' : '#ECFCCB'}
+                emissive={isRosa ? '#F43F5E' : '#BEF264'}
+                emissiveIntensity={isRosa ? 0.4 : 0.2}
+                roughness={0.3}
+              />
+            </mesh>
+            {/* Sculpted 3D Heart Shape inside Badge */}
+            <group position={[0, 0.004, 0.02]} scale={0.85}>
+              <mesh position={[-0.022, 0.014, 0]}>
+                <sphereGeometry args={[0.026, 14, 14]} />
+                <meshStandardMaterial
+                  color={isRosa ? '#FFFFFF' : '#65A30D'}
+                  emissive={isRosa ? '#FFE4E6' : '#65A30D'}
+                  emissiveIntensity={isRosa ? 1.15 : 0.25}
+                />
+              </mesh>
+              <mesh position={[0.022, 0.014, 0]}>
+                <sphereGeometry args={[0.026, 14, 14]} />
+                <meshStandardMaterial
+                  color={isRosa ? '#FFFFFF' : '#65A30D'}
+                  emissive={isRosa ? '#FFE4E6' : '#65A30D'}
+                  emissiveIntensity={isRosa ? 1.15 : 0.25}
+                />
+              </mesh>
+              <mesh position={[0, -0.018, 0]} rotation={[0, 0, Math.PI]}>
+                <coneGeometry args={[0.044, 0.055, 16]} />
+                <meshStandardMaterial
+                  color={isRosa ? '#FFFFFF' : '#65A30D'}
+                  emissive={isRosa ? '#FFE4E6' : '#65A30D'}
+                  emissiveIntensity={isRosa ? 1.15 : 0.25}
+                />
+              </mesh>
+            </group>
+          </group>
+
+          {/* Stubby Chubby Legs & Rounded Feet */}
+          {[-0.21, 0.21].map((lx, idx) => (
+            <group key={idx} position={[lx, -0.71, 0.03]}>
+              {/* Chubby Leg Column */}
+              <mesh position={[0, 0.06, 0]} castShadow>
+                <capsuleGeometry args={[0.135, 0.1, 14, 22]} />
+                <meshStandardMaterial color={bodyColor} roughness={bodyRoughness} />
+              </mesh>
+              {/* Side Knee Pad Accent (Mint for Mithuru) */}
+              {!isRosa && (
+                <mesh
+                  position={[idx === 0 ? -0.13 : 0.13, 0.04, 0]}
+                  rotation={[0, 0, Math.PI / 2]}
+                >
+                  <cylinderGeometry args={[0.052, 0.052, 0.024, 18]} />
+                  <meshStandardMaterial color={accentMain} roughness={0.35} />
+                </mesh>
+              )}
+              {/* Rounded Chubby Foot */}
+              <mesh position={[0, -0.06, 0.04]} scale={[1.05, 0.62, 1.25]} castShadow>
+                <sphereGeometry args={[0.155, 24, 24]} />
+                <meshStandardMaterial color={bodyColor} roughness={bodyRoughness} />
+              </mesh>
+              {/* Colored Sole / Toe Cap */}
+              {isRosa ? (
+                <mesh position={[0, -0.075, 0.135]} scale={[0.85, 0.48, 0.55]}>
+                  <sphereGeometry args={[0.12, 18, 18]} />
+                  <meshStandardMaterial color="#F9A8D4" roughness={0.25} />
+                </mesh>
+              ) : (
+                <mesh position={[0, -0.115, 0.04]} scale={[1.02, 1, 1.22]}>
+                  <cylinderGeometry args={[0.148, 0.148, 0.03, 24]} />
+                  <meshStandardMaterial color={accentMain} roughness={0.35} />
+                </mesh>
+              )}
+            </group>
+          ))}
+
+          {/* Plump Chubby Left Arm (+X) */}
+          <group ref={leftArmRef} position={[0.45, -0.06, 0.01]}>
+            {isRosa && (
+              <mesh position={[0.03, 0.01, 0]} rotation={[0, 0, -0.45]} scale={[1, 0.45, 0.9]}>
+                <sphereGeometry args={[0.11, 18, 18]} />
+                <meshStandardMaterial color="#F9A8D4" roughness={0.25} />
+              </mesh>
+            )}
+            <mesh position={[0.09, -0.17, 0]} rotation={[0, 0, 0.22]} castShadow>
+              <capsuleGeometry args={[0.12, 0.21, 14, 22]} />
+              <meshStandardMaterial color={bodyColor} roughness={bodyRoughness} />
+            </mesh>
+            {/* Accent Arm/Wrist Ring */}
+            <mesh
+              position={isRosa ? [0.125, -0.27, 0] : [0.065, -0.11, 0]}
+              rotation={[0, 0, 0.22]}
+            >
+              <torusGeometry args={[0.118, 0.016, 12, 24]} />
+              <meshStandardMaterial color={accentMain} roughness={0.3} />
+            </mesh>
+            {/* Cute Plump Mitten Hand + Thumb */}
+            <mesh position={[0.14, -0.34, 0.01]}>
+              <sphereGeometry args={[0.112, 20, 20]} />
+              <meshStandardMaterial color={bodyColor} roughness={bodyRoughness} />
+            </mesh>
+            <mesh position={[0.06, -0.33, 0.07]}>
+              <sphereGeometry args={[0.045, 12, 12]} />
+              <meshStandardMaterial color={bodyColor} roughness={bodyRoughness} />
+            </mesh>
+          </group>
+
+          {/* Plump Chubby Right Arm (-X) */}
+          <group ref={rightArmRef} position={[-0.45, -0.06, 0.01]}>
+            {isRosa && (
+              <mesh position={[-0.03, 0.01, 0]} rotation={[0, 0, 0.45]} scale={[1, 0.45, 0.9]}>
+                <sphereGeometry args={[0.11, 18, 18]} />
+                <meshStandardMaterial color="#F9A8D4" roughness={0.25} />
+              </mesh>
+            )}
+            <mesh position={[-0.09, -0.17, 0]} rotation={[0, 0, -0.22]} castShadow>
+              <capsuleGeometry args={[0.12, 0.21, 14, 22]} />
+              <meshStandardMaterial color={bodyColor} roughness={bodyRoughness} />
+            </mesh>
+            <mesh
+              position={isRosa ? [-0.125, -0.27, 0] : [-0.065, -0.11, 0]}
+              rotation={[0, 0, -0.22]}
+            >
+              <torusGeometry args={[0.118, 0.016, 12, 24]} />
+              <meshStandardMaterial color={accentMain} roughness={0.3} />
+            </mesh>
+            <mesh position={[-0.14, -0.34, 0.01]}>
+              <sphereGeometry args={[0.112, 20, 20]} />
+              <meshStandardMaterial color={bodyColor} roughness={bodyRoughness} />
+            </mesh>
+            <mesh position={[-0.06, -0.33, 0.07]}>
+              <sphereGeometry args={[0.045, 12, 12]} />
+              <meshStandardMaterial color={bodyColor} roughness={bodyRoughness} />
+            </mesh>
+          </group>
+
+          {/* Wide Cuddly Rounded Care-Bot Head + Happy Glowing Crescent LED Visor */}
+          <group ref={headRef} position={[0, 0.34, 0.02]}>
+            <mesh scale={[1.18, 0.94, 0.98]} castShadow>
+              <sphereGeometry args={[0.39, 36, 36]} />
+              <meshStandardMaterial
+                color={bodyColor}
+                roughness={bodyRoughness}
+                metalness={isRosa ? 0.08 : 0.02}
+              />
+            </mesh>
+
+            {/* Cute Mint Top Button Cap on Mithuru (Image 2 detail) */}
+            {!isRosa && (
+              <mesh position={[0, 0.365, 0]} scale={[1.2, 0.45, 1.1]}>
+                <sphereGeometry args={[0.085, 18, 18]} />
+                <meshStandardMaterial color={accentSoft} roughness={0.32} />
+              </mesh>
+            )}
+
+            {/* Left & Right Glowing Ear-Muff Pads */}
+            {[-0.45, 0.45].map((ex, eIdx) => (
+              <group key={eIdx} position={[ex, 0.01, 0]}>
+                <mesh rotation={[0, 0, Math.PI / 2]}>
+                  <cylinderGeometry args={[0.125, 0.125, 0.06, 24]} />
+                  <meshStandardMaterial
+                    color={accentMain}
+                    emissive={faceEmissive}
+                    emissiveIntensity={isRosa ? 0.55 : 0.18}
+                    roughness={0.28}
+                  />
+                </mesh>
+                <mesh
+                  position={[eIdx === 0 ? -0.032 : 0.032, 0, 0]}
+                  rotation={[0, Math.PI / 2, 0]}
+                >
+                  <torusGeometry args={[0.092, 0.014, 12, 24]} />
+                  <meshStandardMaterial
+                    color={isRosa ? '#FFF1F2' : accentSoft}
+                    emissive={isRosa ? '#FFE4E6' : accentSoft}
+                    emissiveIntensity={isRosa ? 1.1 : 0.35}
+                  />
+                </mesh>
+              </group>
+            ))}
+
+            {/* Wide Glossy Jet-Black Rounded Visor Screen */}
+            <mesh position={[0, 0.01, 0.18]} scale={[1.05, 0.72, 0.66]}>
+              <sphereGeometry args={[0.35, 32, 32]} />
+              <meshStandardMaterial
+                color={isRosa ? '#070B12' : '#0F172A'}
+                roughness={0.05}
+                metalness={0.75}
+              />
+            </mesh>
+
+            {/* Glossy Top-Right Glass Highlight Reflection Pill */}
+            <mesh position={[0.17, 0.13, 0.382]} rotation={[0, 0, -0.45]} scale={[1.3, 0.48, 0.3]}>
+              <sphereGeometry args={[0.032, 12, 12]} />
+              <meshBasicMaterial color="#FFFFFF" transparent opacity={0.45} />
+            </mesh>
+
+            {/* Happy Glowing Curved Crescent-Arc Eyes (◠ ◠) */}
+            <mesh
+              ref={rightEyeRef}
+              position={[-0.135, 0.04, 0.402]}
+              rotation={[0.08, -0.16, 0]}
+            >
+              <torusGeometry args={[0.056, 0.015, 14, 26, Math.PI]} />
+              <meshStandardMaterial
+                color={faceGlow}
+                emissive={faceEmissive}
+                emissiveIntensity={1.45}
+              />
+            </mesh>
+            <mesh
+              ref={leftEyeRef}
+              position={[0.135, 0.04, 0.402]}
+              rotation={[0.08, 0.16, 0]}
+            >
+              <torusGeometry args={[0.056, 0.015, 14, 26, Math.PI]} />
+              <meshStandardMaterial
+                color={faceGlow}
+                emissive={faceEmissive}
+                emissiveIntensity={1.45}
+              />
+            </mesh>
+
+            {/* Happy Glowing Curved Smile (◡ — Synced with Live Sinhala Speech!) */}
+            <group ref={mouthRef} position={[0, -0.045, 0.408]}>
+              <mesh rotation={[0, 0, Math.PI]}>
+                <torusGeometry args={[0.038, 0.012, 12, 22, Math.PI]} />
+                <meshStandardMaterial
+                  color={faceGlow}
+                  emissive={faceEmissive}
+                  emissiveIntensity={1.45}
+                />
+              </mesh>
+            </group>
+          </group>
+        </group>
+      </group>
+    );
+  }
 
   // =========================================================================
   // 1. PUNCHI GAJA (පුංචි ගජා) — Friendly 3D Sri Lankan Baby Elephant

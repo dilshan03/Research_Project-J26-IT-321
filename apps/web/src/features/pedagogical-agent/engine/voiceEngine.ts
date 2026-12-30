@@ -11,7 +11,13 @@ import type { AgentActionName } from '../types/agent.types';
 import { ACTION_SPEECH_MAP } from '../dialogue/actionSpeechMap';
 import { initAudio } from './soundEngine';
 
-export type VoiceProfileId = 'teacher_female' | 'teacher_male' | 'kid_friend' | 'robot_buddy';
+export type VoiceProfileId =
+  | 'teacher_female'
+  | 'teacher_male'
+  | 'kid_friend'
+  | 'robot_buddy'
+  | 'rover_cute'
+  | 'sweet_care';
 
 export interface VoiceProfileMeta {
   id: VoiceProfileId;
@@ -87,11 +93,42 @@ export const VOICE_PROFILES: Record<VoiceProfileId, VoiceProfileMeta> = {
     webSpeechPitch: 0.78,
     webSpeechRate: 0.92,
   },
+  rover_cute: {
+    id: 'rover_cute',
+    labelSi: 'රෝවර් රොබෝ',
+    labelEn: 'Rover Mini-Bot',
+    emoji: '🚜',
+    detuneCents: 215,
+    playbackRate: 0.97,
+    htmlFallbackRate: 1.12,
+    filterType: 'peaking',
+    filterFreq: 1950,
+    filterGainDb: 3.0,
+    robotChorus: true,
+    webSpeechPitch: 1.28,
+    webSpeechRate: 0.95,
+  },
+  sweet_care: {
+    id: 'sweet_care',
+    labelSi: 'මෘදු මිතුරිය',
+    labelEn: 'Sweet Care-Bot',
+    emoji: '🩷',
+    detuneCents: 145,
+    playbackRate: 0.95,
+    htmlFallbackRate: 1.07,
+    filterType: 'highshelf',
+    filterFreq: 2600,
+    filterGainDb: 2.2,
+    webSpeechPitch: 1.22,
+    webSpeechRate: 0.91,
+  },
 };
 
 export const VOICE_PROFILE_LIST: VoiceProfileMeta[] = [
   VOICE_PROFILES.teacher_female,
+  VOICE_PROFILES.sweet_care,
   VOICE_PROFILES.kid_friend,
+  VOICE_PROFILES.rover_cute,
   VOICE_PROFILES.robot_buddy,
   VOICE_PROFILES.teacher_male,
 ];

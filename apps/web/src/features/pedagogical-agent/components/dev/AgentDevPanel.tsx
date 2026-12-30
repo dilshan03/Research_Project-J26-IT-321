@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAgentStore } from '../../store/useAgentStore';
-import { AGENT_LIST } from '../../agents/registry';
+import { AGENT_LIST, AGENTS, getAgentConfig } from '../../agents/registry';
 import { VOICE_PROFILE_LIST, type VoiceProfileId } from '../../engine/voiceEngine';
 import { playAgentSound, playUiSound } from '../../engine/soundEngine';
 import type { AgentActionName, AgentId, GameEvent } from '../../types/agent.types';
@@ -174,17 +174,31 @@ export function AgentDevPanel() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px' }}>
           <button
             type="button"
-            onClick={() => playAgentSound('correctCelebrate')}
+            onClick={() => playAgentSound('correctCelebrate', getAgentConfig(activeAgentId))}
             style={{ padding: '5px 7px', background: '#064e3b', color: '#a7f3d0', border: '1px solid #10b98155', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
           >
-            ✨ Marimba Win
+            ✨ Active Win Sound
           </button>
           <button
             type="button"
-            onClick={() => playAgentSound('tryAgain')}
-            style={{ padding: '5px 7px', background: '#3b2f1e', color: '#fde68a', border: '1px solid #f59e0b55', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
+            onClick={() => playAgentSound('correctCelebrate', AGENTS.rover_bot)}
+            style={{ padding: '5px 7px', background: '#451a03', color: '#fde68a', border: '1px solid #f59e0b66', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
           >
-            🌱 Gentle Retry
+            🚜 Rover Whistle
+          </button>
+          <button
+            type="button"
+            onClick={() => playAgentSound('correctCelebrate', AGENTS.mithuru_bot)}
+            style={{ padding: '5px 7px', background: '#1a2e05', color: '#d9f99d', border: '1px solid #84cc1666', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
+          >
+            💚 Jade Kalimba
+          </button>
+          <button
+            type="button"
+            onClick={() => playAgentSound('correctCelebrate', AGENTS.rosa_bot)}
+            style={{ padding: '5px 7px', background: '#500724', color: '#fbcfe8', border: '1px solid #ec489966', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
+          >
+            🩷 Crystal Harp
           </button>
           <button
             type="button"
@@ -195,24 +209,10 @@ export function AgentDevPanel() {
           </button>
           <button
             type="button"
-            onClick={() => playUiSound('focus_chime')}
-            style={{ padding: '5px 7px', background: '#312e81', color: '#ddd6fe', border: '1px solid #8b5cf655', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
-          >
-            🔔 Focus Chime
-          </button>
-          <button
-            type="button"
             onClick={() => playUiSound('dot_pop', Math.floor(Math.random() * 8) + 1)}
             style={{ padding: '5px 7px', background: '#0c4a6e', color: '#7dd3fc', border: '1px solid #0ea5e955', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
           >
             🫧 Dot Pop
-          </button>
-          <button
-            type="button"
-            onClick={() => playUiSound('session_win')}
-            style={{ padding: '5px 7px', background: '#065f46', color: '#6ee7b7', border: '1px solid #34d39955', borderRadius: '5px', fontSize: '0.74em', fontWeight: 700, cursor: 'pointer' }}
-          >
-            🏆 10/10 Cascade
           </button>
         </div>
       </div>

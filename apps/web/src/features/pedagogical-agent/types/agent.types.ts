@@ -1,4 +1,26 @@
-export type AgentId = 'greenbot' | 'punchi_gaja' | 'tikiri_owl' | 'blinkybot';
+export type AgentId =
+  | 'greenbot'
+  | 'rover_bot'
+  | 'mithuru_bot'
+  | 'rosa_bot'
+  | 'punchi_gaja'
+  | 'tikiri_owl'
+  | 'blinkybot';
+
+export type AgentSoundTheme =
+  | 'classic_marimba'
+  | 'rover_whistle'
+  | 'jade_kalimba'
+  | 'crystal_harp'
+  | 'cosmic_synth';
+
+export type AgentVoiceProfileId =
+  | 'teacher_female'
+  | 'teacher_male'
+  | 'kid_friend'
+  | 'robot_buddy'
+  | 'rover_cute'
+  | 'sweet_care';
 
 export interface AgentConfig {
   id: AgentId;
@@ -7,7 +29,8 @@ export interface AgentConfig {
   emoji: string;
   accentColor: string;
   greetingSi: string;
-  defaultVoiceProfile: 'teacher_female' | 'teacher_male' | 'kid_friend' | 'robot_buddy';
+  defaultVoiceProfile: AgentVoiceProfileId;
+  soundTheme?: AgentSoundTheme;
   rendererType?: 'glb' | 'procedural';
   modelUrl: string;
   scale: number;
